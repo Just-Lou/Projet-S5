@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid="uid://xroxh5wjbwp6"]
+[gd_scene format=3 uid="uid://bvppcqnuqntrl"]
 
 [ext_resource type="Script" uid="uid://da4g0s4hk1egm" path="res://scripts/line_follower_raycast.gd" id="1_4errl"]
 

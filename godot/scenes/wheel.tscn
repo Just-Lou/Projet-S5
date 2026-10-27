@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://c0av1tcb4avyb"]
+
+[ext_resource type="PackedScene" uid="uid://uf3h52oqgcx2" path="res://assets/wheel.blend" id="1_hm1pg"]
+[ext_resource type="Texture2D" uid="uid://b1rc6ruexraet" path="res://scenes/Arrow-Transparent-Images-PNG-2485924439.png" id="2_c65p7"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b52vq"]
+albedo_texture = ExtResource("2_c65p7")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c65p7"]
+albedo_color = Color(0.1107981, 0.22721827, 0.20044121, 1)
+
+[node name="wheel" unique_id=1332671508 instance=ExtResource("1_hm1pg")]
+
+[node name="Wheel4_Detailed" parent="." index="0" unique_id=316658312]
+material_override = SubResource("StandardMaterial3D_b52vq")
+surface_material_override/0 = SubResource("StandardMaterial3D_c65p7")

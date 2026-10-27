@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://bk5l7umgip4v5"]
+[gd_scene format=3 uid="uid://lbvw8q4xoi0j"]
 
 [ext_resource type="Script" uid="uid://tq58jihq45r4" path="res://scripts/main.gd" id="1_eka3w"]
 [ext_resource type="Script" uid="uid://xfwg5cs2hgt0" path="res://addons/finite_state_machine/scripts/finite_state_machine.gd" id="2_wl1fq"]

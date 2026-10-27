@@ -1,0 +1,92 @@
+[gd_scene format=3 uid="uid://be6rp03lrymij"]
+
+[ext_resource type="PackedScene" uid="uid://4m3c0ykdyc73" path="res://scenes/picar_model_detailed.tscn" id="1_2fv4s"]
+[ext_resource type="Script" uid="uid://dimfhkavv5f8i" path="res://scripts/car.gd" id="1_chams"]
+[ext_resource type="PackedScene" uid="uid://c0av1tcb4avyb" path="res://scenes/wheel.tscn" id="2_chams"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_j01l7"]
+size = Vector3(7.3051605, 5.1061893, 14.65126)
+
+[node name="Node3D" type="Node3D" unique_id=1118994829]
+
+[node name="VehicleBody3D" type="VehicleBody3D" parent="." unique_id=475983766]
+mass = 300.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, -0.5, 0)
+script = ExtResource("1_chams")
+ENGINE_POWER = 1500
+
+[node name="Camera3D" type="Camera3D" parent="VehicleBody3D" unique_id=1762138454]
+transform = Transform3D(-1, -3.5527137e-15, -8.742278e-08, -3.9497987e-08, 0.8921171, 0.45180434, 7.7991345e-08, 0.45180434, -0.8921171, 0, 9.466351, -16.966093)
+current = true
+
+[node name="picar_model_detailed" parent="VehicleBody3D" unique_id=1120081765 instance=ExtResource("1_2fv4s")]
+transform = Transform3D(-0.05, 0, -4.371139e-09, 0, 0.05, 0, 4.371139e-09, 0, -0.05, 0, 0, 0)
+
+[node name="VehicleWheel3D_BR" type="VehicleWheel3D" parent="VehicleBody3D" unique_id=1128382525]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.005087, 0.8, -3.4580145)
+use_as_traction = true
+wheel_roll_influence = 1.0
+wheel_radius = 1.685
+wheel_rest_length = 0.1
+wheel_friction_slip = 10.0
+suspension_travel = 0.1
+suspension_stiffness = 200.0
+suspension_max_force = 60000.0
+damping_compression = 30.0
+damping_relaxation = 40.0
+
+[node name="wheel3" parent="VehicleBody3D/VehicleWheel3D_BR" unique_id=1332671508 instance=ExtResource("2_chams")]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
+
+[node name="VehicleWheel3D_BL" type="VehicleWheel3D" parent="VehicleBody3D" unique_id=1242150832]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.8, -3.458)
+use_as_traction = true
+wheel_roll_influence = 1.0
+wheel_radius = 1.685
+wheel_rest_length = 0.1
+wheel_friction_slip = 10.0
+suspension_travel = 0.1
+suspension_stiffness = 200.0
+suspension_max_force = 60000.0
+damping_compression = 30.0
+damping_relaxation = 40.0
+
+[node name="wheel" parent="VehicleBody3D/VehicleWheel3D_BL" unique_id=451563104 instance=ExtResource("2_chams")]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
+
+[node name="VehicleWheel3D_FR" type="VehicleWheel3D" parent="VehicleBody3D" unique_id=203557239]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.8, 3.899)
+use_as_steering = true
+wheel_roll_influence = 1.0
+wheel_radius = 1.685
+wheel_rest_length = 0.1
+wheel_friction_slip = 10.0
+suspension_travel = 0.1
+suspension_stiffness = 200.0
+suspension_max_force = 60000.0
+damping_compression = 30.0
+damping_relaxation = 40.0
+
+[node name="wheel2" parent="VehicleBody3D/VehicleWheel3D_FR" unique_id=1532257248 instance=ExtResource("2_chams")]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
+
+[node name="VehicleWheel3D_FL" type="VehicleWheel3D" parent="VehicleBody3D" unique_id=2127716630]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.8, 3.899)
+use_as_steering = true
+wheel_roll_influence = 1.0
+wheel_radius = 1.685
+wheel_rest_length = 0.1
+wheel_friction_slip = 10.0
+suspension_travel = 0.1
+suspension_stiffness = 200.0
+suspension_max_force = 60000.0
+damping_compression = 30.0
+damping_relaxation = 40.0
+
+[node name="wheel4" parent="VehicleBody3D/VehicleWheel3D_FL" unique_id=1929753506 instance=ExtResource("2_chams")]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VehicleBody3D" unique_id=1414022918]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014976501, 2.297969, 0.026893616)
+shape = SubResource("BoxShape3D_j01l7")

@@ -1,0 +1,5 @@
+[gd_scene format=3 uid="uid://djiapwje8ri6j"]
+
+[ext_resource type="PackedScene" uid="uid://difir3bb2pwv4" path="res://assets/parcours.blend" id="1_miv33"]
+
+[node name="parcours" unique_id=53053692 instance=ExtResource("1_miv33")]
