@@ -7,10 +7,11 @@
 [ext_resource type="Script" uid="uid://bxh02m00uaty3" path="res://scripts/fsm/NetworkConnectingState.gd" id="5_itktg"]
 [ext_resource type="Script" uid="uid://bc4g0fv1b3qge" path="res://scripts/fsm/NetworkProcessState.gd" id="6_017ts"]
 [ext_resource type="Texture2D" uid="uid://ckg3m2vidal1e" path="res://addons/kenney_prototype_textures/dark/texture_13.png" id="7_trceg"]
-[ext_resource type="PackedScene" uid="uid://blsi2gqqt7nys" path="res://assets/obstacle.blend" id="8_efxa6"]
-[ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://scenes/line_follower_sensor.tscn" id="9_a0528"]
+[ext_resource type="PackedScene" uid="uid://dw8264gchc35g" path="res://assets/obstacle.blend" id="8_efxa6"]
+[ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://line_follower_sensor.tscn" id="9_a0528"]
+[ext_resource type="PackedScene" uid="uid://d1snkvvda4vrh" path="res://assets/plaquette_blender_scale.blend" id="9_dg77c"]
 [ext_resource type="Script" uid="uid://ddxsrpssef2mm" path="res://scripts/camera.gd" id="9_trceg"]
-[ext_resource type="PackedScene" uid="uid://siarymqpjpsp" path="res://assets/parcours.blend" id="10_ycdy4"]
+[ext_resource type="PackedScene" uid="uid://djiapwje8ri6j" path="res://scenes/parcours.tscn" id="12_a8y0u"]
 [ext_resource type="PackedScene" uid="uid://be6rp03lrymij" path="res://scenes/car2.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://7b543pewoqgo" path="res://scenes/marble.tscn" id="14_a8y0u"]
 
@@ -144,11 +145,17 @@ rings = 32
 [node name="obstacle" parent="." unique_id=44817686 instance=ExtResource("8_efxa6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2059671, 0.52274656, -0.60949343)
 
-[node name="parcours" parent="." unique_id=510567140 groups=["Track"] instance=ExtResource("10_ycdy4")]
-transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, -0.09533161, 0)
+[node name="plaquette_blender_scale" parent="." unique_id=1457579179 instance=ExtResource("9_dg77c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.43442753, 0.17832926, -0.53635716)
+
+[node name="parcours" parent="." unique_id=53053692 instance=ExtResource("12_a8y0u")]
+transform = Transform3D(0.005, 0, 0, 0, 0.005, 0, 0, 0, 0.005, 0, -0.04849398, 0)
+
+[node name="plaquette_blender_scale2" parent="." unique_id=1573507249 instance=ExtResource("9_dg77c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9622077, 0.08386743, -0.6954642)
 
 [node name="Car" parent="." unique_id=1118994829 instance=ExtResource("12_dg77c")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9059765, 0.2687, 0.32919523)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.89093643, 0.0574224, 1.0000402)
 
 [node name="marble" parent="." unique_id=2005297310 instance=ExtResource("14_a8y0u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.905432, 0.47586524, 0.39756092)

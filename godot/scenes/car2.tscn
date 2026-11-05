@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://4m3c0ykdyc73" path="res://scenes/picar_model_detailed.tscn" id="1_2fv4s"]
 [ext_resource type="Script" uid="uid://dimfhkavv5f8i" path="res://scripts/car.gd" id="1_chams"]
 [ext_resource type="PackedScene" uid="uid://c0av1tcb4avyb" path="res://scenes/wheel.tscn" id="2_chams"]
+[ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://line_follower_sensor.tscn" id="4_w2ra0"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_chams"]
 points = PackedVector3Array(-25.396824, 66.9041, -94.85473, 25.39613, 71.66507, -44.061073, 25.39613, 66.9041, -44.061073, 25.39613, 71.66507, -94.85473, -25.396824, 71.66507, -44.061073, -25.396824, 66.9041, -44.061073, 25.39613, 66.9041, -94.85473, -25.396824, 71.66507, -94.85473)
@@ -120,4 +121,5 @@ transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00061035156, 0.05606079, 0.0039978027)
 shape = SubResource("BoxShape3D_yp1fs")
 
-[editable path="VehicleBody3D/picar_model_detailed"]
+[node name="LineFollower" parent="VehicleBody3D" unique_id=1218405387 instance=ExtResource("4_w2ra0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.013940841, 0.1386989)
