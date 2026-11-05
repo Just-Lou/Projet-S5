@@ -6,11 +6,11 @@
 [ext_resource type="Script" uid="uid://ohex7sfx3l0p" path="res://scripts/fsm/NetworkWaitingState.gd" id="4_s7v0d"]
 [ext_resource type="Script" uid="uid://bxh02m00uaty3" path="res://scripts/fsm/NetworkConnectingState.gd" id="5_itktg"]
 [ext_resource type="Script" uid="uid://bc4g0fv1b3qge" path="res://scripts/fsm/NetworkProcessState.gd" id="6_017ts"]
-[ext_resource type="PackedScene" uid="uid://blsi2gqqt7nys" path="res://assets/obstacle.blend" id="8_efxa6"]
-[ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://scenes/line_follower_sensor.tscn" id="9_a0528"]
-[ext_resource type="PackedScene" uid="uid://b2n04u0arhp6w" path="res://assets/plaquette_blender_scale.blend" id="9_dg77c"]
-[ext_resource type="PackedScene" uid="uid://siarymqpjpsp" path="res://assets/parcours.blend" id="10_ycdy4"]
-[ext_resource type="PackedScene" uid="uid://nn4f5o862106" path="res://assets/Cybertruck.blend" id="11_w48qg"]
+[ext_resource type="PackedScene" uid="uid://dw8264gchc35g" path="res://assets/obstacle.blend" id="8_efxa6"]
+[ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://line_follower_sensor.tscn" id="9_a0528"]
+[ext_resource type="PackedScene" uid="uid://d1snkvvda4vrh" path="res://assets/plaquette_blender_scale.blend" id="9_dg77c"]
+[ext_resource type="PackedScene" uid="uid://djiapwje8ri6j" path="res://scenes/parcours.tscn" id="11_trceg"]
+[ext_resource type="PackedScene" uid="uid://byj45xn4tx86d" path="res://assets/Cybertruck.blend" id="11_w48qg"]
 [ext_resource type="PackedScene" uid="uid://be6rp03lrymij" path="res://scenes/car2.tscn" id="12_dg77c"]
 
 [sub_resource type="GDScript" id="GDScript_d2gei"]
@@ -142,8 +142,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.43442753, 0.17832926, -0.53
 [node name="plaquette_blender_scale2" parent="." unique_id=1573507249 instance=ExtResource("9_dg77c")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9622077, 0.08386743, -0.6954642)
 
-[node name="parcours" parent="." unique_id=510567140 groups=["Track"] instance=ExtResource("10_ycdy4")]
-transform = Transform3D(0.2229124, 0, 0, 0, 0.003, 0, 0, 0, 0.24582854, 0, 0, 0)
+[node name="parcours2" parent="." unique_id=53053692 instance=ExtResource("11_trceg")]
+transform = Transform3D(0.22, 0, 0, 0, 0.22, 0, 0, 0, 0.22, 0, -2.1733093, 0)
 
 [node name="Cybertruck" parent="." unique_id=179334560 instance=ExtResource("11_w48qg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62396044, -0.0284071, 0.8392896)

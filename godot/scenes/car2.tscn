@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://4m3c0ykdyc73" path="res://scenes/picar_model_detailed.tscn" id="1_2fv4s"]
 [ext_resource type="Script" uid="uid://dimfhkavv5f8i" path="res://scripts/car.gd" id="1_chams"]
 [ext_resource type="PackedScene" uid="uid://c0av1tcb4avyb" path="res://scenes/wheel.tscn" id="2_chams"]
+[ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://line_follower_sensor.tscn" id="4_w2ra0"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_j01l7"]
 size = Vector3(7.3051605, 5.1061893, 14.65126)
@@ -90,3 +91,6 @@ transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
 [node name="CollisionShape3D" type="CollisionShape3D" parent="VehicleBody3D" unique_id=1414022918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014976501, 2.297969, 0.026893616)
 shape = SubResource("BoxShape3D_j01l7")
+
+[node name="LineFollower" parent="VehicleBody3D" unique_id=1218405387 instance=ExtResource("4_w2ra0")]
+transform = Transform3D(49.423077, 0, 0, 0, 2.6492484, 0, 0, 0, 1, 0, 0.75482965, 6.8794136)
