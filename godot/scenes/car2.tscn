@@ -5,88 +5,121 @@
 [ext_resource type="PackedScene" uid="uid://c0av1tcb4avyb" path="res://scenes/wheel.tscn" id="2_chams"]
 [ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://line_follower_sensor.tscn" id="4_w2ra0"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_j01l7"]
-size = Vector3(7.3051605, 5.1061893, 14.65126)
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_chams"]
+points = PackedVector3Array(-25.396824, 66.9041, -94.85473, 25.39613, 71.66507, -44.061073, 25.39613, 66.9041, -44.061073, 25.39613, 71.66507, -94.85473, -25.396824, 71.66507, -44.061073, -25.396824, 66.9041, -44.061073, 25.39613, 66.9041, -94.85473, -25.396824, 71.66507, -94.85473)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_chams"]
+size = Vector3(78.51854, 49.333923, 264.84506)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_yp1fs"]
+size = Vector3(0.16625977, 0.057678223, 0.16998291)
 
 [node name="Node3D" type="Node3D" unique_id=1118994829]
 
 [node name="VehicleBody3D" type="VehicleBody3D" parent="." unique_id=475983766]
-mass = 300.0
+mass = 5.0
 center_of_mass_mode = 1
-center_of_mass = Vector3(0, -0.5, 0)
+center_of_mass = Vector3(0, -0.01, 0)
+continuous_cd = true
 script = ExtResource("1_chams")
-ENGINE_POWER = 1500
+COAST_BRAKE = 0.1
 
-[node name="Camera3D" type="Camera3D" parent="VehicleBody3D" unique_id=1762138454]
-transform = Transform3D(-1, -3.5527137e-15, -8.742278e-08, -3.9497987e-08, 0.8921171, 0.45180434, 7.7991345e-08, 0.45180434, -0.8921171, 0, 9.466351, -16.966093)
+[node name="Camera3D_Rear" type="Camera3D" parent="VehicleBody3D" unique_id=1762138454]
+transform = Transform3D(-1, -3.667157e-15, -8.742275e-08, -1.374487e-08, 0.98756313, 0.15722302, 8.633548e-08, 0.15722302, -0.98756313, 0, 0.2819822, -0.45001253)
 current = true
 
+[node name="Camera3D_Top" type="Camera3D" parent="VehicleBody3D" unique_id=1443153819]
+transform = Transform3D(-1, -8.742278e-08, 0, -3.821371e-15, 4.371139e-08, 1, -8.742278e-08, 1, -4.371139e-08, -3.5527137e-15, 0.28198218, 0.073008925)
+fov = 24.3
+size = 0.1
+near = 0.157
+
+[node name="Camera3D_Side" type="Camera3D" parent="VehicleBody3D" unique_id=1296521589]
+transform = Transform3D(-8.742278e-08, -4.3711385e-08, -1, 8.742278e-08, 1, -4.3711392e-08, 1, -8.7422784e-08, -8.742277e-08, -0.22267808, 0.06999269, 0.07145133)
+fov = 13.9
+size = 0.1
+near = 0.181
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VehicleBody3D" unique_id=934230232]
+transform = Transform3D(-0.001, 0, -8.742278e-11, 0, 0.001, 0, 8.742278e-11, 0, -0.001, 0, 0, 0)
+shape = SubResource("ConvexPolygonShape3D_chams")
+disabled = true
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="VehicleBody3D" unique_id=395918404]
+transform = Transform3D(-0.001, 0, -8.742278e-11, 0, 0.001, 0, 8.742278e-11, 0, -0.001, -0.00087547954, 0.042666964, 0.012796025)
+shape = SubResource("BoxShape3D_chams")
+disabled = true
+
 [node name="picar_model_detailed" parent="VehicleBody3D" unique_id=1120081765 instance=ExtResource("1_2fv4s")]
-transform = Transform3D(-0.05, 0, -4.371139e-09, 0, 0.05, 0, 4.371139e-09, 0, -0.05, 0, 0, 0)
+transform = Transform3D(-0.001, 0, -8.742278e-11, 0, 0.001, 0, 8.742278e-11, 0, -0.001, 0, 0, 0)
 
 [node name="VehicleWheel3D_BR" type="VehicleWheel3D" parent="VehicleBody3D" unique_id=1128382525]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.005087, 0.8, -3.4580145)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06010174, 0.018893952, -0.07782212)
 use_as_traction = true
 wheel_roll_influence = 1.0
-wheel_radius = 1.685
-wheel_rest_length = 0.1
-wheel_friction_slip = 10.0
-suspension_travel = 0.1
-suspension_stiffness = 200.0
-suspension_max_force = 60000.0
-damping_compression = 30.0
-damping_relaxation = 40.0
+wheel_radius = 0.02
+wheel_rest_length = 0.0
+wheel_friction_slip = 1.0
+suspension_travel = 0.007
+suspension_stiffness = 400.0
+suspension_max_force = 30.0
+damping_compression = 3.0
+damping_relaxation = 5.0
 
 [node name="wheel3" parent="VehicleBody3D/VehicleWheel3D_BR" unique_id=1332671508 instance=ExtResource("2_chams")]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
+transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
 
 [node name="VehicleWheel3D_BL" type="VehicleWheel3D" parent="VehicleBody3D" unique_id=1242150832]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.8, -3.458)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.018893952, -0.07782182)
 use_as_traction = true
 wheel_roll_influence = 1.0
-wheel_radius = 1.685
-wheel_rest_length = 0.1
-wheel_friction_slip = 10.0
-suspension_travel = 0.1
-suspension_stiffness = 200.0
-suspension_max_force = 60000.0
-damping_compression = 30.0
-damping_relaxation = 40.0
+wheel_radius = 0.02
+wheel_rest_length = 0.0
+wheel_friction_slip = 1.0
+suspension_travel = 0.007
+suspension_stiffness = 400.0
+suspension_max_force = 30.0
+damping_compression = 3.0
+damping_relaxation = 5.0
 
 [node name="wheel" parent="VehicleBody3D/VehicleWheel3D_BL" unique_id=451563104 instance=ExtResource("2_chams")]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
+transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
 
 [node name="VehicleWheel3D_FR" type="VehicleWheel3D" parent="VehicleBody3D" unique_id=203557239]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.8, 3.899)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.018893952, 0.069318175)
 use_as_steering = true
 wheel_roll_influence = 1.0
-wheel_radius = 1.685
-wheel_rest_length = 0.1
-wheel_friction_slip = 10.0
-suspension_travel = 0.1
-suspension_stiffness = 200.0
-suspension_max_force = 60000.0
-damping_compression = 30.0
-damping_relaxation = 40.0
+wheel_radius = 0.02
+wheel_rest_length = 0.0
+wheel_friction_slip = 1.0
+suspension_travel = 0.007
+suspension_stiffness = 400.0
+suspension_max_force = 30.0
+damping_compression = 3.0
+damping_relaxation = 5.0
 
 [node name="wheel2" parent="VehicleBody3D/VehicleWheel3D_FR" unique_id=1532257248 instance=ExtResource("2_chams")]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
+transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
 
 [node name="VehicleWheel3D_FL" type="VehicleWheel3D" parent="VehicleBody3D" unique_id=2127716630]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.8, 3.899)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.018893952, 0.069318175)
 use_as_steering = true
 wheel_roll_influence = 1.0
-wheel_radius = 1.685
-wheel_rest_length = 0.1
-wheel_friction_slip = 10.0
-suspension_travel = 0.1
-suspension_stiffness = 200.0
-suspension_max_force = 60000.0
-damping_compression = 30.0
-damping_relaxation = 40.0
+wheel_radius = 0.02
+wheel_rest_length = 0.0
+wheel_friction_slip = 1.0
+suspension_travel = 0.007
+suspension_stiffness = 400.0
+suspension_max_force = 30.0
+damping_compression = 3.0
+damping_relaxation = 5.0
 
 [node name="wheel4" parent="VehicleBody3D/VehicleWheel3D_FL" unique_id=1929753506 instance=ExtResource("2_chams")]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 0, 0, 0)
+transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
+
+[node name="CollisionShape3D3" type="CollisionShape3D" parent="VehicleBody3D" unique_id=1729365327]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00061035156, 0.05606079, 0.0039978027)
+shape = SubResource("BoxShape3D_yp1fs")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="VehicleBody3D" unique_id=1414022918]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014976501, 2.297969, 0.026893616)

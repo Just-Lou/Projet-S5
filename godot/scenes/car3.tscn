@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://bm0gk8mdji7qu"]
+
+[ext_resource type="PackedScene" uid="uid://4m3c0ykdyc73" path="res://scenes/picar_model_detailed.tscn" id="1_6a10o"]
+
+[node name="Car3" type="Node3D" unique_id=1673155170]
+
+[node name="VehicleBody3D" type="VehicleBody3D" parent="." unique_id=2068554188]
+
+[node name="VehicleWheel3D" type="VehicleWheel3D" parent="VehicleBody3D" unique_id=1227662790]
+wheel_radius = 0.003
+
+[node name="picar_model_detailed" parent="." unique_id=1120081765 instance=ExtResource("1_6a10o")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08896892, 0, 0.053712297)
