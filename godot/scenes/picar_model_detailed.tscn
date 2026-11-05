@@ -168,6 +168,9 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_h4cfl")
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_chams"]
+albedo_color = Color(0.44291073, 0.44291082, 0.4429105, 1)
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y6avn"]
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_yy1fp"]
@@ -295,7 +298,7 @@ surface_material_override/0 = SubResource("StandardMaterial3D_o6tfk")
 [node name="PiCarFrame3_V2b" type="MeshInstance3D" parent="." unique_id=132371405]
 mesh = SubResource("ArrayMesh_qiell")
 skeleton = NodePath("")
-surface_material_override/0 = SubResource("StandardMaterial3D_o6tfk")
+surface_material_override/0 = SubResource("StandardMaterial3D_chams")
 
 [node name="Rear_Right_Motor" type="MeshInstance3D" parent="." unique_id=1151384025]
 mesh = SubResource("ArrayMesh_wm342")
