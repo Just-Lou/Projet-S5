@@ -40,6 +40,7 @@ shadow_mesh = SubResource("ArrayMesh_sfww8")
 [node name="marble" type="Node3D" unique_id=2005297310]
 
 [node name="RigidBody3D" type="RigidBody3D" parent="." unique_id=1429020690]
+mass = 0.005
 continuous_cd = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="RigidBody3D" unique_id=913059329]

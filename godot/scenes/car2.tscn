@@ -22,6 +22,7 @@ center_of_mass_mode = 1
 center_of_mass = Vector3(0, -0.01, 0)
 continuous_cd = true
 script = ExtResource("1_chams")
+STOP_DISTANCE = 0.1
 
 [node name="Camera3D_Rear" type="Camera3D" parent="VehicleBody3D" unique_id=1762138454]
 transform = Transform3D(-1, -1.837555e-14, -8.742275e-08, -6.433765e-08, 0.67705, 0.73593706, 5.9189553e-08, 0.73593706, -0.67705, 0, 0.27877828, -0.122446984)
@@ -63,8 +64,8 @@ wheel_friction_slip = 1.0
 suspension_travel = 0.007
 suspension_stiffness = 400.0
 suspension_max_force = 30.0
-damping_compression = 3.0
-damping_relaxation = 5.0
+damping_compression = 10.0
+damping_relaxation = 20.0
 
 [node name="wheel3" parent="VehicleBody3D/VehicleWheel3D_BR" unique_id=1332671508 instance=ExtResource("2_chams")]
 transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
@@ -79,8 +80,8 @@ wheel_friction_slip = 1.0
 suspension_travel = 0.007
 suspension_stiffness = 400.0
 suspension_max_force = 30.0
-damping_compression = 3.0
-damping_relaxation = 5.0
+damping_compression = 10.0
+damping_relaxation = 20.0
 
 [node name="wheel" parent="VehicleBody3D/VehicleWheel3D_BL" unique_id=451563104 instance=ExtResource("2_chams")]
 transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
@@ -95,8 +96,8 @@ wheel_friction_slip = 1.0
 suspension_travel = 0.007
 suspension_stiffness = 400.0
 suspension_max_force = 30.0
-damping_compression = 3.0
-damping_relaxation = 5.0
+damping_compression = 10.0
+damping_relaxation = 20.0
 
 [node name="wheel2" parent="VehicleBody3D/VehicleWheel3D_FR" unique_id=1532257248 instance=ExtResource("2_chams")]
 transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
@@ -111,8 +112,8 @@ wheel_friction_slip = 1.0
 suspension_travel = 0.007
 suspension_stiffness = 400.0
 suspension_max_force = 30.0
-damping_compression = 3.0
-damping_relaxation = 5.0
+damping_compression = 10.0
+damping_relaxation = 20.0
 
 [node name="wheel4" parent="VehicleBody3D/VehicleWheel3D_FL" unique_id=1929753506 instance=ExtResource("2_chams")]
 transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
