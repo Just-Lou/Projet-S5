@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dimfhkavv5f8i" path="res://scripts/car.gd" id="1_chams"]
 [ext_resource type="PackedScene" uid="uid://c0av1tcb4avyb" path="res://scenes/wheel.tscn" id="2_chams"]
 [ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://scenes/line_follower_sensor.tscn" id="4_w2ra0"]
+[ext_resource type="PackedScene" uid="uid://ruwjlpb52hh3" path="res://scenes/ultrasound_sensor.tscn" id="5_n2ycy"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_chams"]
 points = PackedVector3Array(-25.396824, 66.9041, -94.85473, 25.39613, 71.66507, -44.061073, 25.39613, 66.9041, -44.061073, 25.39613, 71.66507, -94.85473, -25.396824, 71.66507, -44.061073, -25.396824, 66.9041, -44.061073, 25.39613, 66.9041, -94.85473, -25.396824, 71.66507, -94.85473)
@@ -124,3 +125,6 @@ shape = SubResource("BoxShape3D_yp1fs")
 
 [node name="LineFollower" parent="VehicleBody3D" unique_id=1218405387 instance=ExtResource("4_w2ra0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.013940841, 0.1386989)
+
+[node name="UltrasoundSensor" parent="VehicleBody3D" unique_id=186383028 instance=ExtResource("5_n2ycy")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0.11)

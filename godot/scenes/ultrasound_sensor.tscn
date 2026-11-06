@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://ruwjlpb52hh3"]
+
+[ext_resource type="Script" uid="uid://datxfad80s8px" path="res://scripts/ultrasound_sensor.gd" id="1_fc2u7"]
+
+[node name="UltrasoundSensor" type="Node3D" unique_id=186383028]
+script = ExtResource("1_fc2u7")
+
+[node name="RayCast3D" type="RayCast3D" parent="." unique_id=390620986]
+target_position = Vector3(0, 0, 4)
