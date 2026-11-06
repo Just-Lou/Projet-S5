@@ -1,11 +1,13 @@
 [gd_scene format=3 uid="uid://xroxh5wjbwp6"]
 
+[ext_resource type="Script" uid="uid://cqdmybef7ch57" path="res://scripts/line_follower_sensor.gd" id="1_0mt8v"]
 [ext_resource type="Script" uid="uid://da4g0s4hk1egm" path="res://scripts/line_follower_raycast.gd" id="1_4errl"]
 
 [sub_resource type="SeparationRayShape3D" id="SeparationRayShape3D_chp8o"]
 length = 0.775414
 
 [node name="Node3D" type="Node3D" unique_id=2029291154]
+script = ExtResource("1_0mt8v")
 
 [node name="sensor_array" type="Area3D" parent="." unique_id=1439512585]
 collision_layer = 2

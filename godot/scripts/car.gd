@@ -2,6 +2,8 @@ extends VehicleBody3D
 
 @export var MAX_STEER_DEG = 45
 var MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
+# https://www.sunfounder.com/products/sg90-micro-digital-servo#:~:text=The%20maximum%20torque%20of%20the%20clutch%20gear%20digital,wire%2C%20brown%2C%20the%20ground%2C%20and%20red%2C%20the%20power.
+@export var MAX_STEERING_SPEED_DEG_PER_SECOND := (60 / 0.14)
 @export var ENGINE_POWER = 300
 @export var COAST_BRAKE = 1.0
 
@@ -38,33 +40,16 @@ func move_forward() -> void:
 func stop_car() -> void:
 	forward_motion_enabled = false
 
-func steer(angle: float) -> void:
-	steering = clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD)
+func steer(angle: float, delta: float) -> void:
+	var target_angle := clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD)
+	var max_angle_change := deg_to_rad(MAX_STEERING_SPEED_DEG_PER_SECOND) * delta
+	steering = move_toward(steering, target_angle, max_angle_change)
 
 func line_detected() -> bool:
 	for sensor_value in $LineFollower/sensor_array.line_follower_array:
 		if sensor_value != 0:
 			return true
 	return false
-
-func steer_from_sensors() -> void:
-	var sensors: PackedByteArray = $LineFollower/sensor_array.line_follower_array
-
-	if sensors[0] == 1 and sensors[4] == 0:
-		steer(-MAX_STEER_RAD)
-	elif sensors[1] == 1 and sensors[3] == 0:
-		steer(-MAX_STEER_RAD / 2.0)
-	elif sensors[4] == 1 and sensors[0] == 0:
-		steer(MAX_STEER_RAD)
-	elif sensors[3] == 1 and sensors[1] == 0:
-		steer(MAX_STEER_RAD / 2.0)
-	elif sensors[2] == 1:
-		if steering != 0.0:
-			steer(0.0) 
-		pass
-		
-
-
 
 # ======================================== a ========================================
 
@@ -77,7 +62,9 @@ func _process(delta: float) -> void:
 	pass
 
 func _physics_process(delta: float) -> void:
-	steer_from_sensors()
+	var sensors: PackedByteArray = $LineFollower/sensor_array.line_follower_array
+	$LineFollower.update_line_following(sensors, delta)
+
 	var acceleration_limit := get_max_acceleration()
 
 	if forward_motion_enabled and line_detected():

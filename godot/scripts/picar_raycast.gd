@@ -1,5 +1,7 @@
 extends Node3D
 
+@onready var sensor_array: Area3D = $sensor_array
+
 const RAY_LENGTH = 1000
 const MAX_PROXIMITY_LENGHT = 0.1
 
@@ -59,19 +61,8 @@ func _process(delta):
 		
 		lfs_simulated_ignored = false
 
-func _physics_process(delta):
-	#pass
-# Ray casting for distance
-	if !nfsm.current_state == $"../NetworkFSM/NetworkProcessState" :
-		if ray.is_colliding():
-			ray_collision_point = ray.get_collision_point()
-			distance = ray_collision_point.distance_to(position)
-			#print(ray_collision_point)
-			print(distance)
-			if distance < 0.3:
-				wall_avoidance = true	# Start the collision avoidance sequence
-		else:
-			pass
+func _physics_process(delta: float) -> void:
+	$line_follower_sensor.update_line_following(sensor_array.line_follower_array, delta)
 
 
 const turn_angle_mid = 0.5

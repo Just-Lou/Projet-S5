@@ -7,10 +7,10 @@
 [ext_resource type="Script" uid="uid://bxh02m00uaty3" path="res://scripts/fsm/NetworkConnectingState.gd" id="5_itktg"]
 [ext_resource type="Script" uid="uid://bc4g0fv1b3qge" path="res://scripts/fsm/NetworkProcessState.gd" id="6_017ts"]
 [ext_resource type="Texture2D" uid="uid://ckg3m2vidal1e" path="res://addons/kenney_prototype_textures/dark/texture_13.png" id="7_trceg"]
-[ext_resource type="PackedScene" uid="uid://blsi2gqqt7nys" path="res://assets/obstacle.blend" id="8_efxa6"]
+[ext_resource type="PackedScene" uid="uid://dw8264gchc35g" path="res://assets/obstacle.blend" id="8_efxa6"]
 [ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://scenes/line_follower_sensor.tscn" id="9_a0528"]
 [ext_resource type="Script" uid="uid://ddxsrpssef2mm" path="res://scripts/camera.gd" id="9_trceg"]
-[ext_resource type="PackedScene" uid="uid://djiapwje8ri6j" path="res://scenes/parcours.tscn" id="12_a8y0u"]
+[ext_resource type="PackedScene" uid="uid://djiapwje8ri6j" path="res://scenes/parcours.tscn" id="11_trceg"]
 [ext_resource type="PackedScene" uid="uid://be6rp03lrymij" path="res://scenes/car2.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://7b543pewoqgo" path="res://scenes/marble.tscn" id="14_a8y0u"]
 
@@ -126,11 +126,11 @@ cameras = [NodePath("../../Car/VehicleBody3D/Camera3D_Rear"), NodePath("../../Ca
 [node name="obstacle" parent="." unique_id=44817686 instance=ExtResource("8_efxa6")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2059671, 0.52274656, -0.60949343)
 
-[node name="parcours" parent="." unique_id=53053692 instance=ExtResource("12_a8y0u")]
-transform = Transform3D(0.002, 0, 0, 0, 0.002, 0, 0, 0, 0.002, -0.17193612, -0.01993087, 0.5122521)
+[node name="parcours" parent="." unique_id=53053692 instance=ExtResource("11_trceg")]
+transform = Transform3D(0.002, 0, 0, 0, 0.002, 0, 0, 0, 0.002, 0, -0.020218499, 0)
 
 [node name="Car" parent="." unique_id=1118994829 instance=ExtResource("12_dg77c")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.19232091, 0.387, -1.0397091)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.37009463, 0.387, 0.4353299)
 
 [node name="VehicleBody3D" parent="Car" index="0" unique_id=475983766]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0033259392, 0, 0)
