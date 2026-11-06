@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://be6rp03lrymij" path="res://scenes/car2.tscn" id="1_in5gr"]
 [ext_resource type="PackedScene" uid="uid://du1vlefyimpgl" path="res://scenes/test_wall.tscn" id="2_7sax8"]
+[ext_resource type="PackedScene" uid="uid://cn7ow43wa1idj" path="res://scenes/obstacle.tscn" id="3_7sax8"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_xg35b"]
 size = Vector3(2, 0.1, 4)
@@ -27,4 +28,7 @@ transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70
 [node name="Node3D" parent="." unique_id=1118994829 instance=ExtResource("1_in5gr")]
 
 [node name="TestWall" parent="." unique_id=2023430606 instance=ExtResource("2_7sax8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.435)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0.435)
+
+[node name="Obstacle" parent="." unique_id=990037660 instance=ExtResource("3_7sax8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.44)

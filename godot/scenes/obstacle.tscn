@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://cn7ow43wa1idj"]
+
+[ext_resource type="PackedScene" uid="uid://blsi2gqqt7nys" path="res://assets/obstacle.blend" id="1_7ukg5"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xg35b"]
+size = Vector3(0.2, 0.2, 0.06)
+
+[node name="Obstacle" type="StaticBody3D" unique_id=990037660]
+
+[node name="obstacle" parent="." unique_id=823243744 instance=ExtResource("1_7ukg5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=533244873]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+shape = SubResource("BoxShape3D_xg35b")
