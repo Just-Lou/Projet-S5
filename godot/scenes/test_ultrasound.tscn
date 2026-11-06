@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://cwuhm8ddfnuko"]
+
+[ext_resource type="PackedScene" uid="uid://be6rp03lrymij" path="res://scenes/car2.tscn" id="1_in5gr"]
+[ext_resource type="PackedScene" uid="uid://du1vlefyimpgl" path="res://scenes/test_wall.tscn" id="2_7sax8"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xg35b"]
+size = Vector3(2, 0.1, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_xg35b"]
+size = Vector3(2, 0.1, 4)
+
+[node name="TestUltrasound" type="Node3D" unique_id=1919993323]
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=1185625476]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=748625952]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+shape = SubResource("BoxShape3D_xg35b")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=217494490]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+mesh = SubResource("BoxMesh_xg35b")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1713170734]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 0, 0)
+
+[node name="Node3D" parent="." unique_id=1118994829 instance=ExtResource("1_in5gr")]
+
+[node name="TestWall" parent="." unique_id=2023430606 instance=ExtResource("2_7sax8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.435)
