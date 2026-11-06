@@ -12,6 +12,8 @@ var MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 @export var MAX_ACCELERATION_TURN = 0.1
 @export var MIN_TURN_RADIUS = 0.12
 @export var WHEELBASE = 0.15
+@export var STOP_DISTANCE = 0.2
+var MAX_SPEED :float
 
 var forward_motion_enabled := true
 
@@ -55,7 +57,7 @@ func line_detected() -> bool:
 
 func _ready() -> void:
 	#continuous_cd = true
-	pass
+	MAX_SPEED = sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION_STRAIGHT)
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
@@ -72,3 +74,6 @@ func _physics_process(delta: float) -> void:
 	# else:
 	# 	engine_force = 0.0
 	# 	brake = COAST_BRAKE
+	
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	state.linear_velocity = state.linear_velocity.limit_length(MAX_SPEED)

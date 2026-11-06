@@ -12,7 +12,7 @@ points = PackedVector3Array(-25.396824, 66.9041, -94.85473, 25.39613, 71.66507, 
 size = Vector3(78.51854, 49.333923, 264.84506)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_yp1fs"]
-size = Vector3(0.16625977, 0.057678223, 0.16998291)
+size = Vector3(0.086120605, 0.05060196, 0.16998291)
 
 [node name="Node3D" type="Node3D" unique_id=1118994829]
 
@@ -22,8 +22,6 @@ center_of_mass_mode = 1
 center_of_mass = Vector3(0, -0.01, 0)
 continuous_cd = true
 script = ExtResource("1_chams")
-MAX_STEER_DEG = 40
-MAX_ACCELERATION_STRAIGHT = 0.03
 
 [node name="Camera3D_Rear" type="Camera3D" parent="VehicleBody3D" unique_id=1762138454]
 transform = Transform3D(-1, -1.837555e-14, -8.742275e-08, -6.433765e-08, 0.67705, 0.73593706, 5.9189553e-08, 0.73593706, -0.67705, 0, 0.27877828, -0.122446984)
@@ -59,7 +57,7 @@ transform = Transform3D(-0.001, 0, -8.742278e-11, 0, 0.001, 0, 8.742278e-11, 0, 
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06010174, 0.018893952, -0.07782212)
 use_as_traction = true
 wheel_roll_influence = 1.0
-wheel_radius = 0.02
+wheel_radius = 0.039
 wheel_rest_length = 0.0
 wheel_friction_slip = 1.0
 suspension_travel = 0.007
@@ -75,7 +73,7 @@ transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.018893952, -0.07782182)
 use_as_traction = true
 wheel_roll_influence = 1.0
-wheel_radius = 0.02
+wheel_radius = 0.039
 wheel_rest_length = 0.0
 wheel_friction_slip = 1.0
 suspension_travel = 0.007
@@ -91,7 +89,7 @@ transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.06, 0.018893952, 0.069318175)
 use_as_steering = true
 wheel_roll_influence = 1.0
-wheel_radius = 0.02
+wheel_radius = 0.039
 wheel_rest_length = 0.0
 wheel_friction_slip = 1.0
 suspension_travel = 0.007
@@ -107,7 +105,7 @@ transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.018893952, 0.069318175)
 use_as_steering = true
 wheel_roll_influence = 1.0
-wheel_radius = 0.02
+wheel_radius = 0.039
 wheel_rest_length = 0.0
 wheel_friction_slip = 1.0
 suspension_travel = 0.007
@@ -120,7 +118,7 @@ damping_relaxation = 5.0
 transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 0, 0, 0)
 
 [node name="CollisionShape3D3" type="CollisionShape3D" parent="VehicleBody3D" unique_id=1729365327]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00061035156, 0.05606079, 0.0039978027)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0002746582, 0.040525436, 0.0039978027)
 shape = SubResource("BoxShape3D_yp1fs")
 
 [node name="LineFollower" parent="VehicleBody3D" unique_id=1218405387 instance=ExtResource("4_w2ra0")]

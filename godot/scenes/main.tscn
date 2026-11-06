@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://bxh02m00uaty3" path="res://scripts/fsm/NetworkConnectingState.gd" id="5_itktg"]
 [ext_resource type="Script" uid="uid://bc4g0fv1b3qge" path="res://scripts/fsm/NetworkProcessState.gd" id="6_017ts"]
 [ext_resource type="Texture2D" uid="uid://ckg3m2vidal1e" path="res://addons/kenney_prototype_textures/dark/texture_13.png" id="7_trceg"]
-[ext_resource type="PackedScene" uid="uid://dw8264gchc35g" path="res://assets/obstacle.blend" id="8_efxa6"]
+[ext_resource type="PackedScene" uid="uid://blsi2gqqt7nys" path="res://assets/obstacle.blend" id="8_efxa6"]
 [ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://scenes/line_follower_sensor.tscn" id="9_a0528"]
 [ext_resource type="Script" uid="uid://ddxsrpssef2mm" path="res://scripts/camera.gd" id="9_trceg"]
 [ext_resource type="PackedScene" uid="uid://djiapwje8ri6j" path="res://scenes/parcours.tscn" id="11_trceg"]
@@ -16,15 +16,15 @@
 
 [sub_resource type="GDScript" id="GDScript_d2gei"]
 
-[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_dg77c"]
-data = PackedVector3Array(-458.6175, -0.25, 480.00092, -458.6175, -0.25, -480.00092, -458.6175, 0.25, -480.00092, 458.6175, -0.25, -480.00092, -458.6175, -0.25, -480.00092, -458.6175, -0.25, 480.00092, -458.6175, 0.25, -480.00092, -458.6175, -0.25, -480.00092, 458.6175, -0.25, -480.00092, -458.6175, 0.25, -480.00092, -458.6175, 0.25, 480.00092, -458.6175, -0.25, 480.00092, -458.6175, -0.25, 480.00092, -458.6175, 0.25, 480.00092, 458.6175, 0.25, 480.00092, 458.6175, 0.25, 480.00092, -458.6175, 0.25, 480.00092, -458.6175, 0.25, -480.00092, -458.6175, -0.25, 480.00092, 458.6175, -0.25, 480.00092, 458.6175, -0.25, -480.00092, 458.6175, 0.25, 480.00092, 458.6175, -0.25, 480.00092, -458.6175, -0.25, 480.00092, 458.6175, -0.25, -480.00092, 458.6175, -0.25, 480.00092, 458.6175, 0.25, 480.00092, 458.6175, -0.25, -480.00092, 458.6175, 0.25, -480.00092, -458.6175, 0.25, -480.00092, -458.6175, 0.25, -480.00092, 458.6175, 0.25, -480.00092, 458.6175, 0.25, 480.00092, 458.6175, 0.25, 480.00092, 458.6175, 0.25, -480.00092, 458.6175, -0.25, -480.00092)
-
 [sub_resource type="PlaneMesh" id="PlaneMesh_yp1fs"]
 size = Vector2(100, 100)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1aeac"]
 albedo_texture = ExtResource("7_trceg")
 uv1_scale = Vector3(100, 100, 100)
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_trceg"]
+data = PackedVector3Array(50, 0, 50, -50, 0, 50, 50, 0, -50, -50, 0, 50, -50, 0, -50, 50, 0, -50)
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_jv41d"]
 sky_top_color = Color(0.635294, 0.756863, 0.901961, 1)
@@ -61,29 +61,27 @@ script = ExtResource("6_017ts")
 [node name="NetworkDisconnectingState" type="Node" parent="NetworkFSM" unique_id=583550737]
 script = SubResource("GDScript_d2gei")
 
-[node name="Node3D2" type="Node3D" parent="." unique_id=1472094200]
-
-[node name="StaticBody3D" type="StaticBody3D" parent="Node3D2" unique_id=40048019]
-
-[node name="CSGBakedCollisionShape3D" type="CollisionShape3D" parent="Node3D2/StaticBody3D" unique_id=319860150]
-shape = SubResource("ConcavePolygonShape3D_dg77c")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Node3D2/StaticBody3D/CSGBakedCollisionShape3D" unique_id=689753694]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=689753694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0010885894, -0.0011257976, 0.0004505515)
 mesh = SubResource("PlaneMesh_yp1fs")
-skeleton = NodePath("../../..")
+skeleton = NodePath("")
 surface_material_override/0 = SubResource("StandardMaterial3D_1aeac")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="MeshInstance3D" unique_id=605128072]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshInstance3D/StaticBody3D" unique_id=28797054]
+shape = SubResource("ConcavePolygonShape3D_trceg")
 
 [node name="PiCar#RayCast3D" type="RayCast3D" parent="." unique_id=1458938086]
 transform = Transform3D(-7.39508e-06, 1, 0, -1, -7.39508e-06, 0, 0, 0, 1, 0, 0.048, 0)
 target_position = Vector3(0, -0.8, 0)
 hit_from_inside = true
 
-[node name="PiCar#line_follower_sensor" parent="." unique_id=1118582362 instance=ExtResource("9_a0528")]
-transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -0.166544, 0.1653449, 0.00079032034)
-
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=752725394]
 environment = SubResource("Environment_c8ocf")
+
+[node name="PiCar#line_follower_sensor" parent="." unique_id=1118582362 instance=ExtResource("9_a0528")]
+transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -0.166544, 0.1653449, 0.00079032034)
 
 [node name="GridContainer" type="GridContainer" parent="." unique_id=1380716915]
 offset_left = 3.0
@@ -130,7 +128,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2059671, 0.52274656, -0.609
 transform = Transform3D(0.002, 0, 0, 0, 0.002, 0, 0, 0, 0.002, 0, -0.020218499, 0)
 
 [node name="Car" parent="." unique_id=1118994829 instance=ExtResource("12_dg77c")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.37009463, 0.387, 0.4353299)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.37009463, 0.035914548, 0.35261172)
 
 [node name="VehicleBody3D" parent="Car" index="0" unique_id=475983766]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0033259392, 0, 0)
@@ -138,7 +136,7 @@ MAX_STEER_DEG = 35
 MAX_ACCELERATION_STRAIGHT = 0.1
 
 [node name="marble" parent="." unique_id=2005297310 instance=ExtResource("14_a8y0u")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.905432, 0.47586524, 0.39756092)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36764464, 0.11963002, 0.28319588)
 
 [connection signal="toggled" from="GridContainer/CheckBox" to="." method="_on_check_box_toggled"]
 [connection signal="pressed" from="GridContainer/btn_Connect" to="." method="_on_connect_pressed"]
