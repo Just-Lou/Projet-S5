@@ -30,7 +30,7 @@ func update_line_following(sensors: PackedByteArray, delta: float) -> void:
 
 
 func _compute_error(sensors: PackedByteArray) -> float:
-	var weights = [-2.5, -1.0, 0.0, 1.0, 2.5]
+	var weights = [-2.5, -0.5, 0.0, 0.5, 2.5]
 
 	var sum := 0.0
 	var count := 0.0
