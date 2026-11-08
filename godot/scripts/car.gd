@@ -1,0 +1,79 @@
+extends VehicleBody3D
+
+@export var MAX_STEER_DEG = 45
+var MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
+# https://www.sunfounder.com/products/sg90-micro-digital-servo#:~:text=The%20maximum%20torque%20of%20the%20clutch%20gear%20digital,wire%2C%20brown%2C%20the%20ground%2C%20and%20red%2C%20the%20power.
+@export var MAX_STEERING_SPEED_DEG_PER_SECOND := (60 / 0.14)
+@export var ENGINE_POWER = 300
+@export var COAST_BRAKE = 1.0
+
+
+@export var MAX_ACCELERATION_STRAIGHT = 0.733689396
+@export var MAX_ACCELERATION_TURN = 0.1
+@export var MIN_TURN_RADIUS = 0.12
+@export var WHEELBASE = 0.15
+@export var STOP_DISTANCE = 0.2
+var MAX_SPEED :float
+
+var forward_motion_enabled := true
+
+
+func get_turn_radius() -> float:
+	var steering_angle := absf(steering)
+	if is_zero_approx(steering_angle):
+		return INF
+	return maxf(WHEELBASE / tan(steering_angle), MIN_TURN_RADIUS)
+
+func get_max_acceleration_straight() -> float:
+	return MAX_ACCELERATION_STRAIGHT
+
+func get_max_acceleration_turn(turn_radius: float) -> float:
+	if turn_radius >= INF:
+		return MAX_ACCELERATION_STRAIGHT
+	var radius_factor := clampf(turn_radius / MIN_TURN_RADIUS, 0.0, 1.0)
+	return MAX_ACCELERATION_TURN * radius_factor
+
+func get_max_acceleration() -> float:
+	return get_max_acceleration_turn(get_turn_radius())
+
+func move_forward() -> void:
+	forward_motion_enabled = true
+
+func stop_car() -> void:
+	forward_motion_enabled = false
+
+func steer(angle: float, delta: float) -> void:
+	var target_angle := clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD)
+	var max_angle_change := deg_to_rad(MAX_STEERING_SPEED_DEG_PER_SECOND) * delta
+	steering = move_toward(steering, target_angle, max_angle_change)
+
+func line_detected() -> bool:
+	for sensor_value in $LineFollower/sensor_array.line_follower_array:
+		if sensor_value != 0:
+			return true
+	return false
+
+# ======================================== a ========================================
+
+func _ready() -> void:
+	#continuous_cd = true
+	MAX_SPEED = sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION_STRAIGHT)
+
+# Called every frame. 'delta' is the elapsed time since the previous frame.
+func _process(delta: float) -> void:
+	pass
+
+func _physics_process(delta: float) -> void:
+	var sensors: PackedByteArray = $LineFollower/sensor_array.line_follower_array
+	$LineFollower.update_line_following(sensors, delta)
+
+	var acceleration_limit := get_max_acceleration()
+
+	if forward_motion_enabled and line_detected():
+		engine_force = minf(ENGINE_POWER, mass * acceleration_limit)
+	# else:
+	# 	engine_force = 0.0
+	# 	brake = COAST_BRAKE
+	
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	state.linear_velocity = state.linear_velocity.limit_length(MAX_SPEED)
