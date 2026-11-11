@@ -31,6 +31,7 @@ Considering $a_{max}=0.733689396\ m/s^2$ :
 $$v_f^2=v_i^2+2a_{max}d_s$$
 
 $$\Rightarrow v_{max}=\sqrt{2a_{max}d_s}$$
+$$\dfrac{v^2}{2d_s}=a_{max}$$
 
 (In this equation we consider the acceleration positive to save on operations, even if it's a deceleration. This clarification eliminates complex numbers.)
 Then, since the sensor needs to signal when to start decelerating we need to find the correct detection distance which would be $2d_s$ (ex.: if $d_s=0.3\ m$, then trigger detection at $0.6\ m$ to decelerate for $0.3\ m$ and get $0.3\ m$ in front of the obstacle).

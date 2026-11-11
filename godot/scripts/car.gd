@@ -17,6 +17,14 @@ var MAX_SPEED :float
 
 var forward_motion_enabled := true
 
+var STATE_NORMAL := 0
+var STATE_WALL_DETECTED := 1
+var STATE_AVOID := 2
+var STATE_GET_BACK := 3
+var current_state := STATE_NORMAL
+
+var current_speed :float
+var tire_width := 0.027
 
 func get_turn_radius() -> float:
 	var steering_angle := absf(steering)
@@ -65,15 +73,51 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var sensors: PackedByteArray = $LineFollower/sensor_array.line_follower_array
-	$LineFollower.update_line_following(sensors, delta)
-
 	var acceleration_limit := get_max_acceleration()
-
-	if forward_motion_enabled and line_detected():
-		engine_force = minf(ENGINE_POWER, mass * acceleration_limit)
+	
+	match current_state:
+		STATE_NORMAL:
+			if line_detected():
+				$LineFollower.update_line_following(sensors, delta)
+				engine_force = minf(ENGINE_POWER, mass * acceleration_limit)
+				if $UltrasoundSensor.distance != -1 and $UltrasoundSensor.distance <= 2 * STOP_DISTANCE:
+					current_state = STATE_WALL_DETECTED
+		STATE_WALL_DETECTED:
+			if $UltrasoundSensor.distance != -1 and $UltrasoundSensor.distance <= STOP_DISTANCE:
+				brake = COAST_BRAKE
+				engine_force = 0
+				current_state = STATE_AVOID
+				
+			else:
+				var max_decel = (current_speed**2)/(2 * STOP_DISTANCE)
+				engine_force = -minf(ENGINE_POWER, mass * max_decel)
+		STATE_AVOID:
+			brake = 0
+			engine_force = -minf(ENGINE_POWER, mass * acceleration_limit/4)
+			await get_tree().create_timer(0.5).timeout
+			engine_force = minf(ENGINE_POWER, mass * acceleration_limit/4)
+			await get_tree().create_timer(0.75).timeout
+			engine_force = 0
+			brake = COAST_BRAKE
+			steer(asin(WHEELBASE/(STOP_DISTANCE - tire_width/2)), delta)
+			engine_force = minf(ENGINE_POWER, mass * acceleration_limit/2)
+			brake = 0
+			await get_tree().create_timer(2).timeout
+			current_state = STATE_GET_BACK
+		STATE_GET_BACK:
+			steer(-asin(WHEELBASE/(STOP_DISTANCE - tire_width/2)), delta)
+			engine_force = minf(ENGINE_POWER, mass * acceleration_limit/2)
+			if line_detected():
+				current_state = STATE_NORMAL
+	
+	
+	# if forward_motion_enabled and line_detected():
+			# $LineFollower.update_line_following(sensors, delta)
+			# engine_force = minf(ENGINE_POWER, mass * acceleration_limit)
 	# else:
 	# 	engine_force = 0.0
 	# 	brake = COAST_BRAKE
 	
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	state.linear_velocity = state.linear_velocity.limit_length(MAX_SPEED)
+	current_speed = state.linear_velocity.length()
