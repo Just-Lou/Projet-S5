@@ -83,18 +83,18 @@ func _physics_process(delta: float) -> void:
 				if $UltrasoundSensor.distance != -1 and $UltrasoundSensor.distance <= 2 * STOP_DISTANCE:
 					current_state = STATE_WALL_DETECTED
 		STATE_WALL_DETECTED:
-			if $UltrasoundSensor.distance != -1 and $UltrasoundSensor.distance <= STOP_DISTANCE:
-				brake = COAST_BRAKE
+			var d_rest : float = $UltrasoundSensor.distance - STOP_DISTANCE
+			if d_rest <= 0.01 or current_speed < 0.01:
 				engine_force = 0
+				brake = mass * MAX_ACCELERATION_STRAIGHT * get_physics_process_delta_time() / 4.0  # 4 roues
 				current_state = STATE_AVOID
-				
 			else:
-				var max_decel = (current_speed**2)/(2 * STOP_DISTANCE)
-				engine_force = -minf(ENGINE_POWER, mass * max_decel)
+				var a := minf(current_speed**2 / (2.0 * d_rest), MAX_ACCELERATION_STRAIGHT)
+				engine_force = -mass * a
 		STATE_AVOID:
 			brake = 0
 			engine_force = -minf(ENGINE_POWER, mass * acceleration_limit/4)
-			await get_tree().create_timer(0.5).timeout
+			await get_tree().create_timer(1.5).timeout
 			engine_force = minf(ENGINE_POWER, mass * acceleration_limit/4)
 			await get_tree().create_timer(0.75).timeout
 			engine_force = 0
@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
 			steer(asin(WHEELBASE/(STOP_DISTANCE - tire_width/2)), delta)
 			engine_force = minf(ENGINE_POWER, mass * acceleration_limit/2)
 			brake = 0
-			await get_tree().create_timer(2).timeout
+			await get_tree().create_timer(0.04).timeout
 			current_state = STATE_GET_BACK
 		STATE_GET_BACK:
 			steer(-asin(WHEELBASE/(STOP_DISTANCE - tire_width/2)), delta)
