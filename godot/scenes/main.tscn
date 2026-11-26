@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://scenes/line_follower_sensor.tscn" id="9_a0528"]
 [ext_resource type="Script" uid="uid://ddxsrpssef2mm" path="res://scripts/camera.gd" id="9_trceg"]
 [ext_resource type="PackedScene" uid="uid://djiapwje8ri6j" path="res://scenes/parcours.tscn" id="11_trceg"]
-[ext_resource type="PackedScene" uid="uid://be6rp03lrymij" path="res://scenes/car2.tscn" id="12_dg77c"]
+[ext_resource type="PackedScene" uid="uid://2d621kwho5yf" path="res://scenes/car.tscn" id="12_dg77c"]
 [ext_resource type="PackedScene" uid="uid://cn7ow43wa1idj" path="res://scenes/obstacle.tscn" id="13_trceg"]
 [ext_resource type="PackedScene" uid="uid://7b543pewoqgo" path="res://scenes/marble.tscn" id="14_a8y0u"]
 [ext_resource type="PackedScene" uid="uid://bd1wxe2g0w72u" path="res://scenes/track_1.tscn" id="14_jkv2x"]
@@ -121,24 +121,20 @@ text = "Quit"
 layout_mode = 2
 text = "cam"
 script = ExtResource("9_trceg")
-cameras = [NodePath("../../Car/VehicleBody3D/Camera3D_Rear"), NodePath("../../Car/VehicleBody3D/Camera3D_Top"), NodePath("../../Car/VehicleBody3D/Camera3D_Side")]
+cameras = [NodePath("../../Node3D/RigidBody3D/Visuals/Camera3D_Rear"), NodePath("../../Node3D/RigidBody3D/Visuals/Camera3D_Top"), NodePath("../../Node3D/RigidBody3D/Visuals/Camera3D_Side")]
 
 [node name="parcours" parent="." unique_id=53053692 instance=ExtResource("11_trceg")]
-transform = Transform3D(0.002, 0, 0, 0, 0.002, 0, 0, 0, 0.002, 0, -0.020218499, 0)
-
-[node name="Car" parent="." unique_id=1118994829 instance=ExtResource("12_dg77c")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1.4990411, 0.035914548, 0.09040555)
-
-[node name="VehicleBody3D" parent="Car" index="0" unique_id=475983766]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0033259392, 0, 0)
-MAX_ACCELERATION_STRAIGHT = 0.25
-STOP_DISTANCE = 0.4
-
-[node name="picar_model_detailed" parent="Car/VehicleBody3D" index="5" unique_id=1120081765]
-transform = Transform3D(-0.001, 0, -8.742278e-11, 0, 0.001, 0, 8.742278e-11, 0, -0.001, 0.0032262802, 0, 0)
+transform = Transform3D(0.002, 0, 0, 0, 0.002, 0, 0, 0, 0.002, 0, -0.020218499, -1.011493)
 
 [node name="marble" parent="." unique_id=2005297310 instance=ExtResource("14_a8y0u")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5022814, 0.11619925, 0.020702451)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2109327, 0.10792109, 2.3605595)
+
+[node name="Node3D" parent="." unique_id=1310893163 instance=ExtResource("12_dg77c")]
+transform = Transform3D(-0.99999994, 0, -8.742277e-08, 0, 1, 0, 8.742277e-08, 0, -0.99999994, 2.2400284, 0.05420775, 1.9847018)
+
+[node name="RigidBody3D" parent="Node3D" index="0" unique_id=349591423]
+transform = Transform3D(1.0000002, 0, 7.450581e-09, 0, 1, 0, -7.450581e-09, 0, 1.0000002, 0.034583956, -0.026966348, -0.44826657)
+mass = 5.0
 
 [node name="Obstacle" parent="." unique_id=990037660 instance=ExtResource("13_trceg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2189996, -0.0011258572, 0.9691199)
@@ -154,4 +150,4 @@ transform = Transform3D(0.001, 0, 0, 0, 0.001, 0, 0, 0, 0.001, 1.5, 0, -1.5)
 [connection signal="pressed" from="GridContainer/btn_Quit" to="." method="_on_quit_pressed"]
 [connection signal="pressed" from="GridContainer/Button" to="GridContainer/Button" method="_on_pressed"]
 
-[editable path="Car"]
+[editable path="Node3D"]

@@ -1,0 +1,76 @@
+[gd_scene format=3 uid="uid://2d621kwho5yf"]
+
+[ext_resource type="Script" uid="uid://b1a7qn3ecvdpg" path="res://scripts/car_dc.gd" id="1_3mrxu"]
+[ext_resource type="PackedScene" uid="uid://4m3c0ykdyc73" path="res://scenes/picar_model_detailed.tscn" id="1_jtldb"]
+[ext_resource type="PackedScene" uid="uid://xroxh5wjbwp6" path="res://scenes/line_follower_sensor.tscn" id="2_3mrxu"]
+[ext_resource type="PackedScene" uid="uid://ruwjlpb52hh3" path="res://scenes/ultrasound_sensor.tscn" id="3_cp117"]
+[ext_resource type="PackedScene" uid="uid://c0av1tcb4avyb" path="res://scenes/wheel.tscn" id="4_4clw4"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ctevm"]
+points = PackedVector3Array(-25.396824, 66.9041, -94.85473, 25.39613, 71.66507, -44.061073, 25.39613, 66.9041, -44.061073, 25.39613, 71.66507, -94.85473, -25.396824, 71.66507, -44.061073, -25.396824, 66.9041, -44.061073, 25.39613, 66.9041, -94.85473, -25.396824, 71.66507, -94.85473)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uraa1"]
+size = Vector3(78.51854, 49.333923, 264.84506)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gm33m"]
+size = Vector3(0.086120605, 0.08388722, 0.24671936)
+
+[node name="Node3D" type="Node3D" unique_id=1310893163]
+
+[node name="RigidBody3D" type="RigidBody3D" parent="." unique_id=349591423]
+script = ExtResource("1_3mrxu")
+
+[node name="Visuals" type="Node3D" parent="RigidBody3D" unique_id=1255011081]
+transform = Transform3D(-1, -1.837555e-14, -8.742275e-08, -6.433765e-08, 0.67705, 0.73593706, 5.9189553e-08, 0.73593706, -0.67705, 0, 0.27877828, -0.122446984)
+
+[node name="Camera3D_Rear" type="Camera3D" parent="RigidBody3D/Visuals" unique_id=306903004]
+transform = Transform3D(1, -3.5527137e-15, -7.1054274e-15, 0, 1, 0, 0, 0, 1, -4.24194e-12, 0.023715645, 4.8607588e-05)
+current = true
+fov = 100.0
+
+[node name="Camera3D_Top" type="Camera3D" parent="RigidBody3D/Visuals" unique_id=2029234688]
+transform = Transform3D(1, 1.4661234e-07, -6.4337655e-08, -6.433765e-08, 0.73593706, 0.67704993, 1.4661234e-07, -0.67704993, 0.73593706, 1.3131341e-08, 0.16800147, -0.15020509)
+fov = 49.0
+size = 0.1
+near = 0.157
+
+[node name="Camera3D_Side" type="Camera3D" parent="RigidBody3D/Visuals" unique_id=140217935]
+transform = Transform3D(1.4661232e-07, -2.0626276e-08, 1, 0.7359371, 0.67704993, -9.3932435e-08, -0.67704993, 0.7359371, 1.14443495e-07, 0.44843265, 0.0013386682, -0.28493187)
+fov = 29.5
+size = 0.1
+near = 0.181
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RigidBody3D/Visuals" unique_id=463567586]
+transform = Transform3D(0.001, -6.433766e-11, 2.8233221e-11, 6.433768e-11, 0.00067705003, -0.0007359371, 2.8233159e-11, 0.0007359371, 0.00067705003, 2.5183523e-08, -0.098633565, -0.288066)
+shape = SubResource("ConvexPolygonShape3D_ctevm")
+disabled = true
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="RigidBody3D/Visuals" unique_id=1444698692]
+transform = Transform3D(0.001, -6.433766e-11, 2.8233221e-11, 6.433768e-11, 0.00067705003, -0.0007359371, 2.8233159e-11, 0.0007359371, 0.00067705003, 0.00087550277, -0.060328826, -0.26532936)
+shape = SubResource("BoxShape3D_uraa1")
+disabled = true
+
+[node name="picar_model_detailed" parent="RigidBody3D/Visuals" unique_id=1120081765 instance=ExtResource("1_jtldb")]
+transform = Transform3D(0.001, -6.433766e-11, 2.8233221e-11, 6.433768e-11, 0.00067705003, -0.0007359371, 2.8233159e-11, 0.0007359371, 0.00067705003, 2.5183523e-08, -0.098633565, -0.288066)
+
+[node name="UltrasoundSensor" parent="RigidBody3D/Visuals" unique_id=186383028 instance=ExtResource("3_cp117")]
+transform = Transform3D(-1, -6.4337655e-08, 5.9189556e-08, -1.7763568e-14, 0.67705, 0.73593706, -8.742275e-08, 0.73593706, -0.67705, 2.7834115e-08, 0.022942506, -0.31838527)
+
+[node name="wheel3" parent="RigidBody3D/Visuals" unique_id=1332671508 instance=ExtResource("4_4clw4")]
+transform = Transform3D(-0.001, -6.433766e-11, 5.9189556e-11, -1.776357e-17, 0.00067705003, 0.0007359371, -8.742275e-11, 0.0007359371, -0.00067705003, 0.060101762, -0.1431136, -0.22147177)
+
+[node name="wheel" parent="RigidBody3D/Visuals" unique_id=937204705 instance=ExtResource("4_4clw4")]
+transform = Transform3D(-0.001, -6.433766e-11, 5.9189556e-11, -1.776357e-17, 0.00067705003, 0.0007359371, -8.742275e-11, 0.0007359371, -0.00067705003, -0.059999976, -0.14311337, -0.221472)
+
+[node name="wheel2" parent="RigidBody3D/Visuals" unique_id=521376788 instance=ExtResource("4_4clw4")]
+transform = Transform3D(-0.001, -6.433766e-11, 5.9189556e-11, -1.776357e-17, 0.00067705003, 0.0007359371, -8.742275e-11, 0.0007359371, -0.00067705003, 0.06000003, -0.034827605, -0.3210931)
+
+[node name="wheel4" parent="RigidBody3D/Visuals" unique_id=68034115 instance=ExtResource("4_4clw4")]
+transform = Transform3D(-0.001, -6.433766e-11, 5.9189556e-11, -1.776357e-17, 0.00067705003, 0.0007359371, -8.742275e-11, 0.0007359371, -0.00067705003, -0.05999997, -0.034827605, -0.3210931)
+
+[node name="LineFollower" parent="RigidBody3D" unique_id=2029291154 instance=ExtResource("2_3mrxu")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.013940841, 0.1386989)
+
+[node name="CollisionShape3D3" type="CollisionShape3D" parent="RigidBody3D" unique_id=1636791329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.022021234, -0.021659851)
+shape = SubResource("BoxShape3D_gm33m")

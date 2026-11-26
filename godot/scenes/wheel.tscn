@@ -1,11 +1,13 @@
 [gd_scene format=3 uid="uid://c0av1tcb4avyb"]
 
 [ext_resource type="PackedScene" uid="uid://uf3h52oqgcx2" path="res://assets/wheel.blend" id="1_hm1pg"]
+[ext_resource type="Script" uid="uid://d0jt3omhofrie" path="res://scripts/wheel.gd" id="2_c65p7"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_c65p7"]
 albedo_color = Color(0.030066134, 0.09022843, 0.07605033, 1)
 
 [node name="wheel" unique_id=1332671508 instance=ExtResource("1_hm1pg")]
+script = ExtResource("2_c65p7")
 
 [node name="Wheel4_Detailed" parent="." index="0" unique_id=316658312]
 surface_material_override/0 = SubResource("StandardMaterial3D_c65p7")
