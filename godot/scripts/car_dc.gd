@@ -32,6 +32,7 @@ var d_rest := 0.0
 	$Visuals/wheel2 as WheelMotor,
 	$Visuals/wheel4 as WheelMotor,
 ]
+@onready var fsm: FiniteStateMachine = get_tree().root.find_child("NetworkFSM", true, false) as FiniteStateMachine
 
 
 func move(speed: float) -> void:
@@ -115,6 +116,13 @@ func _physics_process(delta: float) -> void:
 
 	for wheel in _wheels:
 		wheel.set_angular_speed(current_speed / wheel.radius)
+
+	if is_instance_valid(fsm):
+		var wheel_speed_command := 0
+		if MAX_SPEED > 0.0:
+			wheel_speed_command = roundi(clampf(current_speed / MAX_SPEED, -1.0, 1.0) * 100.0)
+		fsm.data_to_send["wheel_speed"] = wheel_speed_command
+		fsm.data_to_send["steering_deg"] = rad_to_deg(steering_angle)
 
 	linear_velocity.x = forward.x * current_speed
 	linear_velocity.z = forward.z * current_speed
