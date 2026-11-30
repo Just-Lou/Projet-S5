@@ -35,6 +35,7 @@ var distance_x := -1.0
 var distance_curve := 0.0
 var bump_x := PackedFloat64Array()
 var bump_len := PackedFloat64Array()
+var reverse_braking := false
 
 @onready var _wheels: Array[WheelMotor] = [
 	$Visuals/wheel3 as WheelMotor,
@@ -99,8 +100,25 @@ func curve_steer(x: float, epsilon: float, delta: float, invert: bool) -> float:
 	return angle
 
 func _ready() -> void:
+	"""
+	var arguments = {}
+	var arguments_list = ['./Test_S5e_Projet', '--headless', '--', '--MAX_STEERING_DEGREES=999', '--STOP_DISTANCE=0.3', '--DISTANCE_THRESHOLD=0.3', '--REVERSE_DISTANCE=0.2', '--BUMP_SCALING=1.0', '--SENSOR_OFFSET=0.12', '--ACCEL_FACTOR=0.0', '--PID_WEIGHT_FACTOR=1.0', '--BUMP_START_OFFSET=1.0']
+	for argument in arguments_list:
+		if argument.contains("="):
+			var key_value = argument.split("=")
+			arguments[key_value[0].trim_prefix("--")] = key_value[1]
+	MAX_STEER_DEG = float(arguments["MAX_STEERING_DEGREES"])
+	STOP_DISTANCE = float(arguments["STOP_DISTANCE"])
+	DIST_THRESHOLD = float(arguments["DISTANCE_THRESHOLD"])
+	# = float(arguments["REVERSE_DISTANCE"])
+	BUMP_SCALING = float(arguments["BUMP_SCALING"])
+	SENSOR_OFFSET = float(arguments["SENSOR_OFFSET"])
+	ACCEL_FACTOR = float(arguments["ACCEL_FACTOR"])
+	# = float(arguments["PID_WEIGHT_FACTOR"])
+	BUMP_START = float(arguments["BUMP_START_OFFSET"])
+	"""
+	
 	bump_table()
-	print(MAX_ACCELERATION)
 
 func _physics_process(delta: float) -> void:
 	var sensors: PackedByteArray = $LineFollower/sensor_array.line_follower_array
@@ -150,13 +168,17 @@ func _physics_process(delta: float) -> void:
 				distance_curve = 0.0
 				
 		STATE_REVERSE:
-			if ($Visuals/UltrasoundSensor.distance >= DIST_THRESHOLD):
-				current_state = STATE_AVOID
+			var brake_dist: float = current_speed * current_speed / (2.0 * MAX_ACCELERATION)
+			if reverse_braking or $Visuals/UltrasoundSensor.distance + brake_dist >= DIST_THRESHOLD:
+				reverse_braking = true
 				target_speed = 0.0
-			target_speed = minf(-SPEED_MPS, 0.0)
+				if is_zero_approx(current_speed):
+					reverse_braking = false
+					current_state = STATE_AVOID
+			else:
+				target_speed = minf(-SPEED_MPS, 0.0)
 		
 		STATE_GET_BACK_SOFT:
-			print("soft")
 			target_speed = maxf(SPEED_MPS, 0.0)
 			if (current_speed > 0):
 				distance_curve += current_speed * delta
