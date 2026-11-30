@@ -6,17 +6,17 @@ from websockets.asyncio.server import serve
 
 import picar
 from picar import back_wheels, front_wheels
-# from SunFounder_Line_Follower import Line_Follower
+from SunFounder_Line_Follower import Line_Follower
+from SunFounder_Ultrasonic_Avoidance import Ultrasonic_Avoidance
 
 PORT = 8765
 
 MAX_MOTOR_SPEED_PERCENT = 30
 
-MAX_STEERING_ANGLE_DEG = 45
-STEERING_ANGLE_OFFSET = 5
+MAX_STEERING_ANGLE_DEG = 180
+STEERING_ANGLE_OFFSET = 8
 
-LINE_SENSOR_REFERENCES = None
-LINE_SENSOR_BLACK_LIMIT = 100
+SENSOR_REFERENCES = 67
 
 
 logger = logging.getLogger("picar_wheel_bridge")
@@ -24,8 +24,11 @@ logger = logging.getLogger("picar_wheel_bridge")
 picar.setup()
 motors = back_wheels.Back_Wheels(db="config")
 steering = front_wheels.Front_Wheels(db="config")
-# line_follower = Line_Follower.Line_Follower()
+line_follower = Line_Follower.Line_Follower()
+ultrasonic_sensor = Ultrasonic_Avoidance.Ultrasonic_Avoidance(20) # JE SAIS PAS A QUOI SERT LE (20)
 steering.turning_max = MAX_STEERING_ANGLE_DEG
+line_follower.references = [SENSOR_REFERENCES, SENSOR_REFERENCES, SENSOR_REFERENCES, SENSOR_REFERENCES, SENSOR_REFERENCES]
+
 
 def apply_wheel_speed(wheel_speed):
     speed = max(-MAX_MOTOR_SPEED_PERCENT, min(MAX_MOTOR_SPEED_PERCENT, wheel_speed))
@@ -38,10 +41,10 @@ def apply_wheel_speed(wheel_speed):
     else:
         motors.backward()
 
+
 def apply_steering(steering_deg):
     angle = max(-MAX_STEERING_ANGLE_DEG, min(MAX_STEERING_ANGLE_DEG, steering_deg)) + STEERING_ANGLE_OFFSET
     steering.turn(90 + angle)
-
 
 
 async def handler(ws):
@@ -52,8 +55,7 @@ async def handler(ws):
         apply_wheel_speed(data.get("wheel_speed", 0))
         apply_steering(data.get("steering_deg", 0))
 
-        # readings = line_follower.read_digital()
-        # await ws.send(json.dumps({"line_follower": readings}))
+        await ws.send(json.dumps({"line_follower": line_follower.read_digital(), "ultrasonic_distance": ultrasonic_sensor.get_distance()}))
 
 
 async def main():

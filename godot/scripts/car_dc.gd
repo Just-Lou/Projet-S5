@@ -49,7 +49,8 @@ func steer(angle: float, delta: float = 0.0) -> void:
 
 
 func line_detected() -> bool:
-	for sensor_value in $LineFollower/sensor_array.line_follower_array:
+	# for sensor_value in $LineFollower/sensor_array.line_follower_array:
+	for sensor_value in fsm.data_received["line_follower"]:
 		if sensor_value != 0:
 			return true
 	return false
@@ -70,7 +71,7 @@ func curve_steer(x: float, epsilon: float, delta: float) -> float:
 
 
 func _physics_process(delta: float) -> void:
-	var sensors: PackedByteArray = $LineFollower/sensor_array.line_follower_array
+	var sensors: PackedByteArray = fsm.data_received["line_follower"]
 	var target_speed := clampf(SPEED_MPS, -MAX_SPEED, MAX_SPEED)
 	var forward: Vector3 = -$Visuals.global_basis.z
 	forward.y = 0.0
@@ -81,14 +82,14 @@ func _physics_process(delta: float) -> void:
 		STATE_NORMAL:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
-			if target_speed > 0.0 and $Visuals/UltrasoundSensor.distance >= 0.0 and $Visuals/UltrasoundSensor.distance <= 2.0 * STOP_DISTANCE:
+			if target_speed > 0.0 and fsm.data_received["ultrasonic_distance"] >= 0.0 and fsm.data_received["ultrasonic_distance"] <= 2.0 * STOP_DISTANCE:
 				current_state = STATE_WALL_DETECTED
 
 		STATE_WALL_DETECTED:
-			if $Visuals/UltrasoundSensor.distance < 0.0:
+			if fsm.data_received["ultrasonic_distance"] < 0.0:
 				current_state = STATE_NORMAL
 			else:
-				var stopping_room := maxf($Visuals/UltrasoundSensor.distance - STOP_DISTANCE, 0.0)
+				var stopping_room := maxf(fsm.data_received["ultrasonic_distance"] - STOP_DISTANCE, 0.0)
 				if absf(actual_forward_speed) < 0.01:
 					current_state = STATE_AVOID
 					d_rest = 0.0
@@ -123,6 +124,7 @@ func _physics_process(delta: float) -> void:
 			wheel_speed_command = roundi(clampf(current_speed / MAX_SPEED, -1.0, 1.0) * 100.0)
 		fsm.data_to_send["wheel_speed"] = wheel_speed_command
 		fsm.data_to_send["steering_deg"] = rad_to_deg(steering_angle)
+
 
 	linear_velocity.x = forward.x * current_speed
 	linear_velocity.z = forward.z * current_speed
