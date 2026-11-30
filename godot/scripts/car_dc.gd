@@ -9,12 +9,13 @@ var MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 @export_range(-5.0, 5.0, 0.01) var SPEED_MPS := 0.5
 @export var STOP_DISTANCE = 0.2
 @export var DIST_THRESHOLD = 0.3
-@export var BUMP_SCALING = 2.0
+@export var BUMP_SCALING = 1.0
 @export var SENSOR_OFFSET = 0.2 # Distance between ultrasound sensor and center of car
 @export var PRESET = "soft"
 @export var ACCEL_FACTOR = 1.0
-var MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
+@export var BUMP_START := 1.0
 
+@onready var MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
 @onready var MAX_SPEED = sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
 
 var MAX_BUMP_SLOPE := 0.7986
@@ -46,7 +47,6 @@ var bump_len := PackedFloat64Array()
 func move(speed: float) -> void:
 	self.SPEED_MPS = speed
 
-
 func steer(angle: float, delta: float = 0.0) -> void:
 	var max_angle := deg_to_rad(MAX_STEER_DEG)
 	var target_angle := clampf(angle, -max_angle, max_angle)
@@ -54,7 +54,6 @@ func steer(angle: float, delta: float = 0.0) -> void:
 		delta = get_physics_process_delta_time()
 	var max_angle_change := deg_to_rad(MAX_STEERING_SPEED_DEG_PER_SECOND) * delta
 	steering_angle = move_toward(steering_angle, target_angle, max_angle_change)
-
 
 func line_detected() -> bool:
 	for sensor_value in $LineFollower/sensor_array.line_follower_array:
@@ -71,11 +70,11 @@ func bump(x: float) -> float:
 func bump_table(n: int = 2000) -> void:
 	bump_x.resize(n + 1)
 	bump_len.resize(n + 1)
-	bump_x[0] = -1.0
+	bump_x[0] = -BUMP_START
 	bump_len[0] = 0.0
-	var prev := Vector2(-1.0, bump(-1.0))
+	var prev := Vector2(-BUMP_START, bump(-BUMP_START))
 	for i in range(1, n + 1):
-		var x := -1.0 + 2.0 * i / n
+		var x := -BUMP_START + 2.0 * i / n
 		var p := Vector2(x, bump(x))
 		bump_x[i] = x
 		bump_len[i] = bump_len[i - 1] + prev.distance_to(p)
@@ -101,6 +100,7 @@ func curve_steer(x: float, epsilon: float, delta: float, invert: bool) -> float:
 
 func _ready() -> void:
 	bump_table()
+	print(MAX_ACCELERATION)
 
 func _physics_process(delta: float) -> void:
 	var sensors: PackedByteArray = $LineFollower/sensor_array.line_follower_array
@@ -137,16 +137,16 @@ func _physics_process(delta: float) -> void:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			if (current_speed > 0):
 				distance_curve += current_speed * delta
-			distance_x = curve_to_x((distance_curve-SENSOR_OFFSET)/(maxf(STOP_DISTANCE, DIST_THRESHOLD)))
+			distance_x = curve_to_x((distance_curve-SENSOR_OFFSET)*BUMP_START/(maxf(STOP_DISTANCE, DIST_THRESHOLD)))
 			curve_steer(distance_x, 0.0001, delta, false)
-			if distance_x >= 1.0:
+			if distance_x >= BUMP_START:
 				match PRESET:
 					"soft":
 						current_state = STATE_GET_BACK_SOFT
 					"fast":
 						current_state = STATE_GET_BACK_FAST
 				#steer(0, delta)
-				distance_x = -1.0
+				distance_x = -BUMP_START
 				distance_curve = 0.0
 				
 		STATE_REVERSE:
@@ -160,12 +160,12 @@ func _physics_process(delta: float) -> void:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			if (current_speed > 0):
 				distance_curve += current_speed * delta
-			distance_x = curve_to_x((distance_curve)/(maxf(STOP_DISTANCE, DIST_THRESHOLD)))
+			distance_x = curve_to_x((distance_curve-SENSOR_OFFSET)*BUMP_START/(maxf(STOP_DISTANCE, DIST_THRESHOLD)))
 			curve_steer(distance_x, 0.0001, delta, true)
-			if distance_x >= 1.0 or line_detected():
+			if distance_x >= BUMP_START or line_detected():
 				current_state = STATE_NORMAL
 				steer(0, delta)
-				distance_x = -1.0
+				distance_x = -BUMP_START
 				distance_curve = 0.0
 			
 		STATE_GET_BACK_FAST:

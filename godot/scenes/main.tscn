@@ -135,8 +135,8 @@ transform = Transform3D(0.9999834, 0, -0.0057425173, 0, 1, 0, 0.0057425173, 0, 0
 [node name="RigidBody3D" parent="Node3D" index="0" unique_id=349591423]
 transform = Transform3D(1.0000002, 0, 7.450581e-09, 0, 1, 0, -7.450581e-09, 0, 1.0000002, 0.034583956, -0.026966348, -0.44826657)
 mass = 5.0
-STOP_DISTANCE = 0.3
-BUMP_SCALING = 4.0
+BUMP_SCALING = 2.0
+BUMP_START = 0.7
 
 [node name="Obstacle" parent="." unique_id=990037660 instance=ExtResource("13_trceg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.3800764, -0.0011258572, 1.659875)
