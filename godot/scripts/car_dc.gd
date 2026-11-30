@@ -1,7 +1,7 @@
 extends RigidBody3D
 
 @export_range(0.001, 1.0, 0.001) var WHEELBASE := 0.15
-@export_range(1.0, 90.0, 1.0) var MAX_STEER_DEG := 35.0
+@export_range(1.0, 90.0, 1.0) var MAX_STEER_DEG := 45.0
 var MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 # https://www.sunfounder.com/products/sg90-micro-digital-servo#:~:text=The%20maximum%20torque%20of%20the%20clutch%20gear%20digital,wire%2C%20brown%2C%20the%20ground%2C%20and%20red%2C%20the%20power.
 @export var MAX_STEERING_SPEED_DEG_PER_SECOND := (60 / 0.14)

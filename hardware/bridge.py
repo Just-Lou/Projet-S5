@@ -12,6 +12,7 @@ from SunFounder_Ultrasonic_Avoidance import Ultrasonic_Avoidance
 PORT = 8765
 
 MAX_MOTOR_SPEED_PERCENT = 30
+ULTRASONIC_POLL_INTERVAL = 0.1
 
 MAX_STEERING_ANGLE_DEG = 180
 STEERING_ANGLE_OFFSET = 8
@@ -26,6 +27,7 @@ motors = back_wheels.Back_Wheels(db="config")
 steering = front_wheels.Front_Wheels(db="config")
 line_follower = Line_Follower.Line_Follower()
 ultrasonic_sensor = Ultrasonic_Avoidance.Ultrasonic_Avoidance(20) # JE SAIS PAS A QUOI SERT LE (20)
+latest_ultrasonic_distance = 1000
 steering.turning_max = MAX_STEERING_ANGLE_DEG
 line_follower.references = [SENSOR_REFERENCES, SENSOR_REFERENCES, SENSOR_REFERENCES, SENSOR_REFERENCES, SENSOR_REFERENCES]
 
@@ -47,6 +49,13 @@ def apply_steering(steering_deg):
     steering.turn(90 + angle)
 
 
+async def update_ultrasonic_distance():
+    global latest_ultrasonic_distance
+    while True:
+        latest_ultrasonic_distance = await asyncio.to_thread(ultrasonic_sensor.get_distance)
+        await asyncio.sleep(ULTRASONIC_POLL_INTERVAL)
+
+
 async def handler(ws):
     async for message in ws:
         print("Received:", message)
@@ -55,7 +64,10 @@ async def handler(ws):
         apply_wheel_speed(data.get("wheel_speed", 0))
         apply_steering(data.get("steering_deg", 0))
 
-        await ws.send(json.dumps({"line_follower": line_follower.read_digital(), "ultrasonic_distance": ultrasonic_sensor.get_distance()}))
+        await ws.send(json.dumps({
+            "line_follower": line_follower.read_digital(),
+            "ultrasonic_distance": latest_ultrasonic_distance,
+        }))
 
 
 async def main():
@@ -66,9 +78,17 @@ async def main():
     motors.ready()
     steering.ready()
 
-    async with serve(handler, "0.0.0.0", PORT):
-        logger.info("Listening for Godot commands on port %s", PORT)
-        await asyncio.Future()
+    sensor_task = asyncio.create_task(update_ultrasonic_distance())
+    try:
+        async with serve(handler, "0.0.0.0", PORT):
+            logger.info("Listening for Godot commands on port %s", PORT)
+            await asyncio.Future()
+    finally:
+        sensor_task.cancel()
+        try:
+            await sensor_task
+        except asyncio.CancelledError:
+            pass
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ func _process(delta):
 func _on_body_shape_entered(body_rid, body, body_shape_index, local_shape_index):	
 	if _body_has_black_material(body) :
 		line_follower_array[local_shape_index] = 1
-	print(line_follower_array)
+	# print(line_follower_array)
 
 
 func _on_body_shape_exited(body_rid, body, body_shape_index, local_shape_index):
