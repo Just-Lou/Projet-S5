@@ -8,6 +8,7 @@ var NetworkIPAddrRegex = RegEx.new()
 func _ready():
 	NetworkIPAddrRegex.compile(r'^((25[0-5]|(2[0-4]|1\d|[1-9]|)\d)(\.(?!$)|$)){4}$')
 	if DisplayServer.get_name() == "headless":
+		var bridge_ip = "127.0.0.1"
 		$GridContainer/le_IpAdress.text = bridge_ip
 		print("Headless mode: connecting to PiCar bridge at 127.0.0.1:8765")
 		$NetworkFSM.current_state = $NetworkFSM/NetworkInitState
