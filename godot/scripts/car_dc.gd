@@ -1,14 +1,19 @@
 extends RigidBody3D
 
 @export_range(0.001, 1.0, 0.001) var WHEELBASE := 0.15
-@export_range(1.0, 90.0, 1.0) var MAX_STEER_DEG := 35.0
+@export_range(1.0, 90.0, 1.0) var MAX_STEER_DEG := 40.0
 var MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 # https://www.sunfounder.com/products/sg90-micro-digital-servo#:~:text=The%20maximum%20torque%20of%20the%20clutch%20gear%20digital,wire%2C%20brown%2C%20the%20ground%2C%20and%20red%2C%20the%20power.
 @export var MAX_STEERING_SPEED_DEG_PER_SECOND := (60 / 0.14)
 
 @export_range(-5.0, 5.0, 0.01) var SPEED_MPS := 0.5
 @export var STOP_DISTANCE = 0.2
-@export var MAX_ACCELERATION = 0.733689396
+@export var DIST_THRESHOLD = 0.3
+@export var BUMP_SCALING = 2.0
+@export var SENSOR_OFFSET = 0.2 # Distance between ultrasound sensor and center of car
+@export var PRESET = "soft"
+@export var ACCEL_FACTOR = 1.0
+var MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
 
 @onready var MAX_SPEED = sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
 
@@ -17,14 +22,18 @@ var MAX_BUMP_SLOPE := 0.7986
 var STATE_NORMAL := 0
 var STATE_WALL_DETECTED := 1
 var STATE_AVOID := 2
-var STATE_GET_BACK := 3
+var STATE_REVERSE := 3
+var STATE_GET_BACK_SOFT := 4
+var STATE_GET_BACK_FAST := 5
 var current_state := STATE_NORMAL
 
 var current_speed: float = 0.0
 var steering_angle := 0.0
-var distance := -1.0
 var tire_width := 0.027
-var d_rest := 0.0
+var distance_x := -1.0
+var distance_curve := 0.0
+var bump_x := PackedFloat64Array()
+var bump_len := PackedFloat64Array()
 
 @onready var _wheels: Array[WheelMotor] = [
 	$Visuals/wheel3 as WheelMotor,
@@ -58,15 +67,40 @@ func bump(x: float) -> float:
 	if abs(x) >= 1.0:
 		return 0.0
 	return exp(-1.0 / (1.0 - x * x))
+	
+func bump_table(n: int = 2000) -> void:
+	bump_x.resize(n + 1)
+	bump_len.resize(n + 1)
+	bump_x[0] = -1.0
+	bump_len[0] = 0.0
+	var prev := Vector2(-1.0, bump(-1.0))
+	for i in range(1, n + 1):
+		var x := -1.0 + 2.0 * i / n
+		var p := Vector2(x, bump(x))
+		bump_x[i] = x
+		bump_len[i] = bump_len[i - 1] + prev.distance_to(p)
+		prev = p
+		
+func curve_to_x(l: float) -> float:
+	l = clampf(l, 0.0, bump_len[bump_len.size() - 1])
+	var i := bump_len.bsearch(l)  # first index with lengths[i] >= s
+	if i <= 0:
+		return bump_x[0]
+	var t := inverse_lerp(bump_len[i - 1], bump_len[i], l)
+	return lerpf(bump_x[i - 1], bump_x[i], t)
 
-
-func curve_steer(x: float, epsilon: float, delta: float) -> float:
-	var derivative = (bump(x+epsilon) - bump(x)) / epsilon
+func curve_steer(x: float, epsilon: float, delta: float, invert: bool) -> float:
+	var derivative = BUMP_SCALING * (bump(x+epsilon) - bump(x)) / epsilon
 	var angle = derivative / MAX_BUMP_SLOPE * MAX_STEER_RAD
-	angle = clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD)
+	if (invert):
+		angle = clampf(-angle, -MAX_STEER_RAD, MAX_STEER_RAD)
+	else:
+		angle = clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD)
 	steer(angle, delta)
 	return angle
 
+func _ready() -> void:
+	bump_table()
 
 func _physics_process(delta: float) -> void:
 	var sensors: PackedByteArray = $LineFollower/sensor_array.line_follower_array
@@ -89,27 +123,57 @@ func _physics_process(delta: float) -> void:
 			else:
 				var stopping_room := maxf($Visuals/UltrasoundSensor.distance - STOP_DISTANCE, 0.0)
 				if absf(actual_forward_speed) < 0.01:
-					current_state = STATE_AVOID
-					d_rest = 0.0
-					current_speed = 0.0
-					target_speed = 0.0
+					if ($Visuals/UltrasoundSensor.distance <= DIST_THRESHOLD):
+						current_state = STATE_REVERSE
+					else:
+						current_state = STATE_AVOID
+						target_speed = 0.0
 				elif stopping_room <= 0.01:
 					target_speed = 0.0
 				else:
 					target_speed = minf(maxf(SPEED_MPS, 0.0), sqrt(2.0 * MAX_ACCELERATION * stopping_room))
 
-
 		STATE_AVOID:
 			target_speed = maxf(SPEED_MPS, 0.0)
-			distance += 0.5 * delta
-			curve_steer(distance, 0.0001, delta)
-			if distance >= 1.0:
+			if (current_speed > 0):
+				distance_curve += current_speed * delta
+			distance_x = curve_to_x((distance_curve-SENSOR_OFFSET)/(maxf(STOP_DISTANCE, DIST_THRESHOLD)))
+			curve_steer(distance_x, 0.0001, delta, false)
+			if distance_x >= 1.0:
+				match PRESET:
+					"soft":
+						current_state = STATE_GET_BACK_SOFT
+					"fast":
+						current_state = STATE_GET_BACK_FAST
+				#steer(0, delta)
+				distance_x = -1.0
+				distance_curve = 0.0
+				
+		STATE_REVERSE:
+			if ($Visuals/UltrasoundSensor.distance >= DIST_THRESHOLD):
+				current_state = STATE_AVOID
+				target_speed = 0.0
+			target_speed = minf(-SPEED_MPS, 0.0)
+		
+		STATE_GET_BACK_SOFT:
+			print("soft")
+			target_speed = maxf(SPEED_MPS, 0.0)
+			if (current_speed > 0):
+				distance_curve += current_speed * delta
+			distance_x = curve_to_x((distance_curve)/(maxf(STOP_DISTANCE, DIST_THRESHOLD)))
+			curve_steer(distance_x, 0.0001, delta, true)
+			if distance_x >= 1.0 or line_detected():
 				current_state = STATE_NORMAL
-		STATE_GET_BACK:
+				steer(0, delta)
+				distance_x = -1.0
+				distance_curve = 0.0
+			
+		STATE_GET_BACK_FAST:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			steer(-asin(WHEELBASE / (STOP_DISTANCE - tire_width / 2.0)), delta)
 			if line_detected():
 				current_state = STATE_NORMAL
+				
 
 	current_speed = move_toward(current_speed, target_speed, MAX_ACCELERATION * delta)
 

@@ -11,4 +11,4 @@ func _physics_process(_delta: float) -> void:
 		distance = ray.global_position.distance_to(ray.get_collision_point())
 	else:
 		distance = -1.0
-	# print(distance)
+	#print(distance)
