@@ -13,6 +13,7 @@ var DETECTION_FACTOR := 2.0
 var DIST_THRESHOLD := 0.3
 var REVERSE_DISTANCE := 0.2
 var BUMP_SCALING := 1.0
+var AUTO_BUMP_SCALING := false
 var SENSOR_OFFSET := 0.2
 var ACCEL_FACTOR := 1.0
 var PID_WEIGHT_FACTOR := 1.0
@@ -130,6 +131,12 @@ func curve_steer(x: float, epsilon: float, delta: float, invert: bool) -> float:
 	steer(angle, delta)
 	return angle
 
+## Retourne le BUMP_SCALING adapté à la distance d'arrêt donnée.
+func compute_bump_scaling(stop_distance: float) -> float:
+	if stop_distance <= DIST_THRESHOLD:
+		return 3.0
+	return 0.3 * pow(stop_distance, -1.47)
+
 func _ready() -> void:
 	var arguments = {}
 	for argument in OS.get_cmdline_user_args():
@@ -149,6 +156,11 @@ func _ready() -> void:
 	BUMP_START = float(arguments["BUMP_START_OFFSET"])
 	FILTER_TYPE = arguments["FILTER_TYPE"]
 	FILTER_WINDOW = int(arguments["FILTER_WINDOW"])
+	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
+	if AUTO_BUMP_SCALING:
+		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
+	else:
+		BUMP_SCALING = float(arguments["BUMP_SCALING"])
 	
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
