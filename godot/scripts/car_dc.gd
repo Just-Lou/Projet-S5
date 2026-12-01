@@ -301,6 +301,7 @@ func _physics_process(delta: float) -> void:
 				current_state = STATE_NORMAL
 				
 
+	target_speed = clampf(target_speed, -MAX_SPEED, MAX_SPEED)
 	target_speed = clampf(target_speed, -max_turn_speed(), max_turn_speed())
 	current_speed = move_toward(current_speed, target_speed, MAX_ACCELERATION * delta)
 
