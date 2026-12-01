@@ -19,7 +19,6 @@ STEERING_ANGLE_OFFSET = 8
 
 SENSOR_REFERENCES = 67
 
-
 logger = logging.getLogger("picar_wheel_bridge")
 
 picar.setup()
@@ -66,7 +65,7 @@ async def handler(ws):
 
         await ws.send(json.dumps({
             "line_follower": line_follower.read_digital(),
-            "ultrasonic_distance": latest_ultrasonic_distance,
+            "ultrasonic_distance": latest_ultrasonic_distance/100,
         }))
 
 
