@@ -13,6 +13,7 @@ var DETECTION_FACTOR := 2.0
 var DIST_THRESHOLD := 0.3
 var REVERSE_DISTANCE := 0.2
 var BUMP_SCALING := 1.0
+var AUTO_BUMP_SCALING := false # true : BUMP_SCALING calculé à partir de STOP_DISTANCE (voir compute_bump_scaling)
 var SENSOR_OFFSET := 0.2
 var ACCEL_FACTOR := 1.0
 var PID_WEIGHT_FACTOR := 1.0
@@ -104,6 +105,15 @@ func curve_steer(x: float, epsilon: float, delta: float, invert: bool) -> float:
 	steer(angle, delta)
 	return angle
 
+# BUMP_SCALING minimal mesuré en simulation (balayage STOP_DISTANCE x BUMP_SCALING) + ~20 % de marge.
+# Deux régimes séparés par DIST_THRESHOLD :
+#  - STOP_DISTANCE <= DIST_THRESHOLD : la voiture recule jusqu'à DIST_THRESHOLD, l'échelle du S est fixe -> valeur constante
+#  - STOP_DISTANCE >  DIST_THRESHOLD : pas de recul, le S s'étire avec STOP_DISTANCE -> loi de puissance
+func compute_bump_scaling(stop_distance: float) -> float:
+	if stop_distance <= DIST_THRESHOLD:
+		return 3.0
+	return 0.3 * pow(stop_distance, -1.47)
+
 func _ready() -> void:
 	var arguments = {}
 	for argument in OS.get_cmdline_user_args():
@@ -121,6 +131,10 @@ func _ready() -> void:
 	ACCEL_FACTOR = float(arguments["ACCEL_FACTOR"])
 	PID_WEIGHT_FACTOR = float(arguments["PID_WEIGHT_FACTOR"])
 	BUMP_START = float(arguments["BUMP_START_OFFSET"])
+	# Optionnel : absent = false, pour rester compatible avec les anciens fichiers de paramètres
+	AUTO_BUMP_SCALING = str(arguments.get("AUTO_BUMP_SCALING", "false")).to_lower() == "true"
+	if AUTO_BUMP_SCALING:
+		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
 	
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
