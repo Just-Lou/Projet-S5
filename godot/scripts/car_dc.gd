@@ -136,20 +136,22 @@ func _physics_process(delta: float) -> void:
 	forward = forward.normalized()
 	var actual_forward_speed := linear_velocity.dot(forward)
 
+	var ultrasonic_distance = fsm.data_received["ultrasonic_distance"]
+
 	match current_state:
 		STATE_NORMAL:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
-			if target_speed > 0.0 and fsm.data_received["ultrasonic_distance"] >= 0.0 and fsm.data_received["ultrasonic_distance"] <= DETECTION_FACTOR * STOP_DISTANCE:
+			if target_speed > 0.0 and ultrasonic_distance >= 0.0 and ultrasonic_distance <= DETECTION_FACTOR * STOP_DISTANCE:
 				current_state = STATE_WALL_DETECTED
 
 		STATE_WALL_DETECTED:
-			if fsm.data_received["ultrasonic_distance"] < 0.0:
+			if ultrasonic_distance < 0.0:
 				current_state = STATE_NORMAL
 			else:
-				var stopping_room := maxf(fsm.data_received["ultrasonic_distance"] - STOP_DISTANCE, 0.0)
+				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE, 0.0)
 				if absf(actual_forward_speed) < 0.01:
-					if ($Visuals/UltrasoundSensor.distance <= DIST_THRESHOLD):
+					if (ultrasonic_distance <= DIST_THRESHOLD):
 						current_state = STATE_REVERSE
 					else:
 						current_state = STATE_AVOID
@@ -176,7 +178,7 @@ func _physics_process(delta: float) -> void:
 				
 		STATE_REVERSE:
 			var brake_dist: float = current_speed * current_speed / (2.0 * MAX_ACCELERATION)
-			if reverse_braking or $Visuals/UltrasoundSensor.distance + brake_dist >= DIST_THRESHOLD:
+			if reverse_braking or ultrasonic_distance + brake_dist >= DIST_THRESHOLD:
 				reverse_braking = true
 				target_speed = 0.0
 				if is_zero_approx(current_speed):
