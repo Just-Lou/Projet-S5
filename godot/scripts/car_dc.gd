@@ -160,7 +160,7 @@ func _ready() -> void:
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
 	else:
-		BUMP_SCALING = arguments["BUMP_SCALING"]
+		BUMP_SCALING = float(arguments["BUMP_SCALING"])
 	
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
