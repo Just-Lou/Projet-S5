@@ -20,6 +20,8 @@ var BUMP_START := 1.0
 var MAX_STEER_RAD := deg_to_rad(MAX_STEER_DEG)
 var MAX_ACCELERATION := 0.733689396 * ACCEL_FACTOR
 var MAX_SPEED := sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
+var FILTER_WINDOW := 5
+var FILTER_TYPE := "median"
 
 var MAX_BUMP_SLOPE := 0.7986
 
@@ -39,6 +41,7 @@ var distance_curve := 0.0
 var bump_x := PackedFloat64Array()
 var bump_len := PackedFloat64Array()
 var reverse_braking := false
+var buffer: Array[float]
 
 @onready var _wheels: Array[WheelMotor] = [
 	$Visuals/wheel3 as WheelMotor,
@@ -67,6 +70,29 @@ func line_detected() -> bool:
 			return true
 	return false
 
+func get_ultrasonic_distance() -> float:
+	var new_data = fsm.data_received["ultrasonic_distance"]
+	buffer.append(new_data)
+	if buffer.size() > FILTER_WINDOW:
+		buffer.pop_front()
+
+	var result: float
+	match FILTER_TYPE:
+		"median":
+			buffer.sort()
+			var mid := buffer.size() / 2
+			if buffer.size() % 2 == 0: 
+				result = (buffer[mid - 1] + buffer[mid]) / 2.0
+			else:
+				result = buffer[mid]
+		"mean":
+			var sum := 0.0
+			for value in buffer:
+				sum += value
+			result = sum / buffer.size()
+		_:
+			result = new_data
+	return result
 
 func bump(x: float) -> float:
 	if abs(x) >= 1.0:
@@ -138,16 +164,18 @@ func _physics_process(delta: float) -> void:
 
 	match current_state:
 		STATE_NORMAL:
+			var ultrasonic_distance = get_ultrasonic_distance()
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
-			if target_speed > 0.0 and fsm.data_received["ultrasonic_distance"] >= 0.0 and fsm.data_received["ultrasonic_distance"] <= DETECTION_FACTOR * STOP_DISTANCE:
+			if target_speed > 0.0 and ultrasonic_distance >= 0.0 and ultrasonic_distance <= DETECTION_FACTOR * STOP_DISTANCE:
 				current_state = STATE_WALL_DETECTED
 
 		STATE_WALL_DETECTED:
-			if fsm.data_received["ultrasonic_distance"] < 0.0:
+			var ultrasonic_distance = get_ultrasonic_distance()
+			if ultrasonic_distance < 0.0:
 				current_state = STATE_NORMAL
 			else:
-				var stopping_room := maxf(fsm.data_received["ultrasonic_distance"] - STOP_DISTANCE, 0.0)
+				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE, 0.0)
 				if absf(actual_forward_speed) < 0.01:
 					if ($Visuals/UltrasoundSensor.distance <= DIST_THRESHOLD):
 						current_state = STATE_REVERSE
