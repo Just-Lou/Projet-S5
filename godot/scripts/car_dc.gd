@@ -92,6 +92,7 @@ func all_lines_detected() -> bool:
 			return false
 	return true
 
+## Retourne la distance ultrason filtrée sur les FILTER_WINDOW dernières mesures.
 func get_ultrasonic_distance() -> float:
 	var new_data = fsm.data_received["ultrasonic_distance"]
 	buffer.append(new_data)
@@ -101,12 +102,13 @@ func get_ultrasonic_distance() -> float:
 	var result: float
 	match FILTER_TYPE:
 		"median":
-			buffer.sort()
-			var mid := buffer.size() / 2
-			if buffer.size() % 2 == 0: 
-				result = (buffer[mid - 1] + buffer[mid]) / 2.0
+			var sorted_buffer := buffer.duplicate()
+			sorted_buffer.sort()
+			var mid := sorted_buffer.size() / 2
+			if sorted_buffer.size() % 2 == 0: 
+				result = (sorted_buffer[mid - 1] + sorted_buffer[mid]) / 2.0
 			else:
-				result = buffer[mid]
+				result = sorted_buffer[mid]
 		"mean":
 			var sum := 0.0
 			for value in buffer:
