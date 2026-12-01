@@ -186,6 +186,8 @@ func _physics_process(delta: float) -> void:
 				current_state = STATE_WALL_DETECTED
 
 		STATE_WALL_DETECTED:
+			if line_detected():
+				$LineFollower.update_line_following(sensors, delta)
 			if ultrasonic_distance < 0.0:
 				current_state = STATE_NORMAL
 			else:
