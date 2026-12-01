@@ -61,13 +61,9 @@ class Ultrasonic_Avoidance(object):
 			#print('end = %s'%pulse_end)
 			return -1
 
-	def get_distance(self, mount = 5):
-		sum = 0
-		for i in range(mount):
-			a = self.distance()
-			#print('    %s' % a)
-			sum += a
-		return sum/mount
+	def get_distance(self):
+			return self.distance()
+	
 	def less_than(self, alarm_gate):
 		dis = self.get_distance()
 		status = 0

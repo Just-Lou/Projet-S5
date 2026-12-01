@@ -13,6 +13,7 @@ var DETECTION_FACTOR := 2.0
 var DIST_THRESHOLD := 0.3
 var REVERSE_DISTANCE := 0.2
 var BUMP_SCALING := 1.0
+var AUTO_BUMP_SCALING := false
 var SENSOR_OFFSET := 0.2
 var ACCEL_FACTOR := 1.0
 var PID_WEIGHT_FACTOR := 1.0
@@ -20,6 +21,8 @@ var BUMP_START := 1.0
 var MAX_STEER_RAD := deg_to_rad(MAX_STEER_DEG)
 var MAX_ACCELERATION := 0.733689396 * ACCEL_FACTOR
 var MAX_SPEED := sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
+var FILTER_WINDOW := 5
+var FILTER_TYPE := "median"
 
 var MAX_BUMP_SLOPE := 0.7986
 
@@ -39,6 +42,7 @@ var distance_curve := 0.0
 var bump_x := PackedFloat64Array()
 var bump_len := PackedFloat64Array()
 var reverse_braking := false
+var buffer: Array[float]
 
 @onready var _wheels: Array[WheelMotor] = [
 	$Visuals/wheel3 as WheelMotor,
@@ -67,6 +71,29 @@ func line_detected() -> bool:
 			return true
 	return false
 
+func get_ultrasonic_distance() -> float:
+	var new_data = fsm.data_received["ultrasonic_distance"]
+	buffer.append(new_data)
+	if buffer.size() > FILTER_WINDOW:
+		buffer.pop_front()
+
+	var result: float
+	match FILTER_TYPE:
+		"median":
+			buffer.sort()
+			var mid := buffer.size() / 2
+			if buffer.size() % 2 == 0: 
+				result = (buffer[mid - 1] + buffer[mid]) / 2.0
+			else:
+				result = buffer[mid]
+		"mean":
+			var sum := 0.0
+			for value in buffer:
+				sum += value
+			result = sum / buffer.size()
+		_:
+			result = new_data
+	return result
 
 func bump(x: float) -> float:
 	if abs(x) >= 1.0:
@@ -104,6 +131,12 @@ func curve_steer(x: float, epsilon: float, delta: float, invert: bool) -> float:
 	steer(angle, delta)
 	return angle
 
+## Retourne le BUMP_SCALING adapté à la distance d'arrêt donnée.
+func compute_bump_scaling(stop_distance: float) -> float:
+	if stop_distance <= DIST_THRESHOLD:
+		return 3.0
+	return 0.3 * pow(stop_distance, -1.47)
+
 func _ready() -> void:
 	var arguments = {}
 	for argument in OS.get_cmdline_user_args():
@@ -121,6 +154,13 @@ func _ready() -> void:
 	ACCEL_FACTOR = float(arguments["ACCEL_FACTOR"])
 	PID_WEIGHT_FACTOR = float(arguments["PID_WEIGHT_FACTOR"])
 	BUMP_START = float(arguments["BUMP_START_OFFSET"])
+	FILTER_TYPE = arguments["FILTER_TYPE"]
+	FILTER_WINDOW = int(arguments["FILTER_WINDOW"])
+	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
+	if AUTO_BUMP_SCALING:
+		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
+	else:
+		BUMP_SCALING = float(arguments["BUMP_SCALING"])
 	
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
@@ -136,7 +176,7 @@ func _physics_process(delta: float) -> void:
 	forward = forward.normalized()
 	var actual_forward_speed := linear_velocity.dot(forward)
 
-	var ultrasonic_distance = fsm.data_received["ultrasonic_distance"]
+	var ultrasonic_distance = get_ultrasonic_distance()
 
 	match current_state:
 		STATE_NORMAL:
@@ -151,11 +191,8 @@ func _physics_process(delta: float) -> void:
 			else:
 				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE, 0.0)
 				if absf(actual_forward_speed) < 0.01:
-					if (ultrasonic_distance <= DIST_THRESHOLD):
-						current_state = STATE_REVERSE
-					else:
-						current_state = STATE_AVOID
-						target_speed = 0.0
+					target_speed = 0.0
+					current_state = STATE_REVERSE
 				elif stopping_room <= 0.01:
 					target_speed = 0.0
 				else:
@@ -179,8 +216,10 @@ func _physics_process(delta: float) -> void:
 				distance_curve = 0.0
 				
 		STATE_REVERSE:
+			if line_detected():
+				$LineFollower.update_line_following(sensors, delta, -1.0)
 			var brake_dist: float = current_speed * current_speed / (2.0 * MAX_ACCELERATION)
-			if reverse_braking or ultrasonic_distance + brake_dist >= DIST_THRESHOLD:
+			if reverse_braking or ultrasonic_distance < 0.0 or ultrasonic_distance + brake_dist >= STOP_DISTANCE + REVERSE_DISTANCE:
 				reverse_braking = true
 				target_speed = 0.0
 				if is_zero_approx(current_speed):
