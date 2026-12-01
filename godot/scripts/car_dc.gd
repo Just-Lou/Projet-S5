@@ -202,6 +202,8 @@ func _physics_process(delta: float) -> void:
 				distance_curve = 0.0
 				
 		STATE_REVERSE:
+			if line_detected():
+				$LineFollower.update_line_following(sensors, delta, -1.0)
 			var brake_dist: float = current_speed * current_speed / (2.0 * MAX_ACCELERATION)
 			if reverse_braking or ultrasonic_distance < 0.0 or ultrasonic_distance + brake_dist >= STOP_DISTANCE + REVERSE_DISTANCE:
 				reverse_braking = true
