@@ -36,6 +36,7 @@ var current_state := STATE_NORMAL
 
 var current_speed: float = 0.0
 var steering_angle := 0.0
+var requested_steering := 0.0
 var tire_width := 0.027
 var distance_x := -1.0
 var distance_curve := 0.0
@@ -56,8 +57,18 @@ var buffer: Array[float]
 func move(speed: float) -> void:
 	self.SPEED_MPS = speed
 
+## Retourne la vitesse maximale pour que le braquage demandé respecte MAX_ACCELERATION en virage.
+func max_turn_speed() -> float:
+	var tan_steer := absf(tan(requested_steering))
+	if is_zero_approx(tan_steer):
+		return INF
+	return sqrt(MAX_ACCELERATION * WHEELBASE / tan_steer)
+
 func steer(angle: float, delta: float = 0.0) -> void:
 	var max_angle := deg_to_rad(MAX_STEER_DEG)
+	requested_steering = clampf(angle, -max_angle, max_angle)
+	if absf(current_speed) > 0.001:
+		max_angle = minf(max_angle, atan(MAX_ACCELERATION * WHEELBASE / (current_speed * current_speed)))
 	var target_angle := clampf(angle, -max_angle, max_angle)
 	if delta <= 0.0:
 		delta = get_physics_process_delta_time()
@@ -247,6 +258,7 @@ func _physics_process(delta: float) -> void:
 				current_state = STATE_NORMAL
 				
 
+	target_speed = clampf(target_speed, -max_turn_speed(), max_turn_speed())
 	current_speed = move_toward(current_speed, target_speed, MAX_ACCELERATION * delta)
 
 	for wheel in _wheels:
