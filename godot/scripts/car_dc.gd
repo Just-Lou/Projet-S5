@@ -159,7 +159,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				var stopping_room := maxf(fsm.data_received["ultrasonic_distance"] - STOP_DISTANCE, 0.0)
 				if absf(actual_forward_speed) < 0.01:
-					if ($Visuals/UltrasoundSensor.distance <= DIST_THRESHOLD):
+					if (fsm.data_received["ultrasonic_distance"] <= DIST_THRESHOLD):
 						current_state = STATE_REVERSE
 					else:
 						current_state = STATE_AVOID
@@ -186,7 +186,7 @@ func _physics_process(delta: float) -> void:
 				
 		STATE_REVERSE:
 			var brake_dist: float = current_speed * current_speed / (2.0 * MAX_ACCELERATION)
-			if reverse_braking or $Visuals/UltrasoundSensor.distance + brake_dist >= DIST_THRESHOLD:
+			if reverse_braking or fsm.data_received["ultrasonic_distance"] + brake_dist >= DIST_THRESHOLD:
 				reverse_braking = true
 				target_speed = 0.0
 				if is_zero_approx(current_speed):

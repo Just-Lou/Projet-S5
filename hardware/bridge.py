@@ -56,6 +56,13 @@ async def update_ultrasonic_distance():
         await asyncio.sleep(ULTRASONIC_POLL_INTERVAL)
 
 
+def distance_cm_to_m(distance_cm):
+    """Convertit une distance ultrason de cm en m (-1 reste -1)."""
+    if distance_cm < 0:
+        return -1
+    return distance_cm / 100.0
+
+
 async def handler(ws):
     async for message in ws:
         print("Received:", message)
@@ -66,7 +73,7 @@ async def handler(ws):
 
         await ws.send(json.dumps({
             "line_follower": line_follower.read_digital(),
-            "ultrasonic_distance": latest_ultrasonic_distance,
+            "ultrasonic_distance": distance_cm_to_m(latest_ultrasonic_distance),
         }))
 
 
