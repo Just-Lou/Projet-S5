@@ -169,7 +169,9 @@ func _physics_process(delta: float) -> void:
 			curve_steer(distance_x, 0.0001, delta, false)
 			if distance_x >= BUMP_START:
 				match PRESET:
-					"soft":
+					"safe":
+						current_state = STATE_GET_BACK_SOFT
+					"normal":
 						current_state = STATE_GET_BACK_SOFT
 					"fast":
 						current_state = STATE_GET_BACK_FAST
