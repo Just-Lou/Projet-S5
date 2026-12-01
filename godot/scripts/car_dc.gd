@@ -147,6 +147,8 @@ func _ready() -> void:
 	ACCEL_FACTOR = float(arguments["ACCEL_FACTOR"])
 	PID_WEIGHT_FACTOR = float(arguments["PID_WEIGHT_FACTOR"])
 	BUMP_START = float(arguments["BUMP_START_OFFSET"])
+	FILTER_TYPE = arguments["FILTER_TYPE"]
+	FILTER_WINDOW = int(arguments["FILTER_WINDOW"])
 	
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR

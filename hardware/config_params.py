@@ -15,6 +15,8 @@ def preset_normal():
         f.write("--ACCEL_FACTOR=1.0\n")
         f.write("--PID_WEIGHT_FACTOR=1.0\n")
         f.write("--BUMP_START_OFFSET=1.0\n")
+        f.write("--FILTER_TYPE=median\n")
+        f.write("--FILTER_WINDOW=7\n")
     print("Normal preset parameters written to parameters.txt")
 
 
@@ -32,6 +34,8 @@ def preset_safe():
         f.write("--ACCEL_FACTOR=0.9\n")
         f.write("--PID_WEIGHT_FACTOR=0.8\n")
         f.write("--BUMP_START_OFFSET=1.0\n")
+        f.write("--FILTER_TYPE=median\n")
+        f.write("--FILTER_WINDOW=10\n")
     print("Safe preset parameters written to parameters.txt")
 
 
@@ -49,6 +53,8 @@ def preset_fast():
         f.write("--ACCEL_FACTOR=1.0\n")
         f.write("--PID_WEIGHT_FACTOR=1.3\n")
         f.write("--BUMP_START_OFFSET=1.0\n")
+        f.write("--FILTER_TYPE=mean\n")
+        f.write("--FILTER_WINDOW=5\n")
     print("Fast preset parameters written to parameters.txt")
 
 def execute():
