@@ -128,7 +128,7 @@ func _ready() -> void:
 	ACCEL_FACTOR = float(arguments["ACCEL_FACTOR"])
 	PID_WEIGHT_FACTOR = float(arguments["PID_WEIGHT_FACTOR"])
 	BUMP_START = float(arguments["BUMP_START_OFFSET"])
-	AUTO_BUMP_SCALING = str(arguments.get("AUTO_BUMP_SCALING", "false")).to_lower() == "true"
+	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
 	
