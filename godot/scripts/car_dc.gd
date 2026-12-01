@@ -1,22 +1,25 @@
 extends RigidBody3D
 
 @export_range(0.001, 1.0, 0.001) var WHEELBASE := 0.15
-@export_range(1.0, 90.0, 1.0) var MAX_STEER_DEG := 45.0
-var MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 # https://www.sunfounder.com/products/sg90-micro-digital-servo#:~:text=The%20maximum%20torque%20of%20the%20clutch%20gear%20digital,wire%2C%20brown%2C%20the%20ground%2C%20and%20red%2C%20the%20power.
 @export var MAX_STEERING_SPEED_DEG_PER_SECOND := (60 / 0.14)
 
 @export_range(-5.0, 5.0, 0.01) var SPEED_MPS := 0.5
-@export var STOP_DISTANCE = 0.2
-@export var DIST_THRESHOLD = 0.3
-@export var BUMP_SCALING = 1.0
-@export var SENSOR_OFFSET = 0.2 # Distance between ultrasound sensor and center of car
-@export var PRESET = "soft"
-@export var ACCEL_FACTOR = 1.0
-@export var BUMP_START := 1.0
 
-@onready var MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
-@onready var MAX_SPEED = sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
+var PRESET = "soft"
+var MAX_STEER_DEG := 45.0
+var STOP_DISTANCE := 0.2
+var DETECTION_FACTOR := 2.0
+var DIST_THRESHOLD := 0.3
+var REVERSE_DISTANCE := 0.2
+var BUMP_SCALING := 1.0
+var SENSOR_OFFSET := 0.2
+var ACCEL_FACTOR := 1.0
+var PID_WEIGHT_FACTOR := 1.0
+var BUMP_START := 1.0
+var MAX_STEER_RAD := deg_to_rad(MAX_STEER_DEG)
+var MAX_ACCELERATION := 0.733689396 * ACCEL_FACTOR
+var MAX_SPEED := sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
 
 var MAX_BUMP_SLOPE := 0.7986
 
@@ -102,23 +105,26 @@ func curve_steer(x: float, epsilon: float, delta: float, invert: bool) -> float:
 	return angle
 
 func _ready() -> void:
-	"""
 	var arguments = {}
-	var arguments_list = ['./Test_S5e_Projet', '--headless', '--', '--MAX_STEERING_DEGREES=999', '--STOP_DISTANCE=0.3', '--DISTANCE_THRESHOLD=0.3', '--REVERSE_DISTANCE=0.2', '--BUMP_SCALING=1.0', '--SENSOR_OFFSET=0.12', '--ACCEL_FACTOR=0.0', '--PID_WEIGHT_FACTOR=1.0', '--BUMP_START_OFFSET=1.0']
-	for argument in arguments_list:
+	for argument in OS.get_cmdline_user_args():
 		if argument.contains("="):
 			var key_value = argument.split("=")
 			arguments[key_value[0].trim_prefix("--")] = key_value[1]
+	PRESET = arguments["PRESET"]
 	MAX_STEER_DEG = float(arguments["MAX_STEERING_DEGREES"])
 	STOP_DISTANCE = float(arguments["STOP_DISTANCE"])
+	DETECTION_FACTOR = float(arguments["DETECTION_FACTOR"])
 	DIST_THRESHOLD = float(arguments["DISTANCE_THRESHOLD"])
-	# = float(arguments["REVERSE_DISTANCE"])
+	REVERSE_DISTANCE = float(arguments["REVERSE_DISTANCE"])
 	BUMP_SCALING = float(arguments["BUMP_SCALING"])
 	SENSOR_OFFSET = float(arguments["SENSOR_OFFSET"])
 	ACCEL_FACTOR = float(arguments["ACCEL_FACTOR"])
-	# = float(arguments["PID_WEIGHT_FACTOR"])
+	PID_WEIGHT_FACTOR = float(arguments["PID_WEIGHT_FACTOR"])
 	BUMP_START = float(arguments["BUMP_START_OFFSET"])
-	"""
+	
+	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
+	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
+	MAX_SPEED = sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
 	
 	bump_table()
 
@@ -134,7 +140,7 @@ func _physics_process(delta: float) -> void:
 		STATE_NORMAL:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
-			if target_speed > 0.0 and fsm.data_received["ultrasonic_distance"] >= 0.0 and fsm.data_received["ultrasonic_distance"] <= 2.0 * STOP_DISTANCE:
+			if target_speed > 0.0 and fsm.data_received["ultrasonic_distance"] >= 0.0 and fsm.data_received["ultrasonic_distance"] <= DETECTION_FACTOR * STOP_DISTANCE:
 				current_state = STATE_WALL_DETECTED
 
 		STATE_WALL_DETECTED:
@@ -165,7 +171,6 @@ func _physics_process(delta: float) -> void:
 						current_state = STATE_GET_BACK_SOFT
 					"fast":
 						current_state = STATE_GET_BACK_FAST
-				#steer(0, delta)
 				distance_x = -BUMP_START
 				distance_curve = 0.0
 				
