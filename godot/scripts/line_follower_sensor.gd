@@ -18,7 +18,8 @@ func _process(delta: float) -> void:
 	pass
 
 
-func update_line_following(sensors: PackedByteArray, delta: float) -> void:
+## Braque selon l'écart à la ligne ; direction = -1.0 en marche arrière.
+func update_line_following(sensors: PackedByteArray, delta: float, direction: float = 1.0) -> void:
 	var error := _compute_error(sensors)
 
 	integral += error * delta
@@ -26,7 +27,7 @@ func update_line_following(sensors: PackedByteArray, delta: float) -> void:
 	var output := kp * error + ki * integral + kd * derivative
 	previous_error = error
 
-	car.steer(output)
+	car.steer(direction * output)
 
 
 func _compute_error(sensors: PackedByteArray) -> float:
