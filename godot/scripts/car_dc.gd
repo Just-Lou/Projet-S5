@@ -13,6 +13,7 @@ var DETECTION_FACTOR := 2.0
 var DIST_THRESHOLD := 0.3
 var REVERSE_DISTANCE := 0.2
 var BUMP_SCALING := 1.0
+var AUTO_BUMP_SCALING := false
 var SENSOR_OFFSET := 0.2
 var ACCEL_FACTOR := 1.0
 var PID_WEIGHT_FACTOR := 1.0
@@ -131,6 +132,12 @@ func curve_steer(x: float, epsilon: float, delta: float, invert: bool) -> float:
 	steer(angle, delta)
 	return angle
 
+## Retourne le BUMP_SCALING adapté à la distance d'arrêt donnée.
+func compute_bump_scaling(stop_distance: float) -> float:
+	if stop_distance <= DIST_THRESHOLD:
+		return 3.0
+	return 0.3 * pow(stop_distance, -1.47)
+
 func _ready() -> void:
 	var arguments = {}
 	for argument in OS.get_cmdline_user_args():
@@ -150,6 +157,11 @@ func _ready() -> void:
 	BUMP_START = float(arguments["BUMP_START_OFFSET"])
 	FILTER_TYPE = arguments["FILTER_TYPE"]
 	FILTER_WINDOW = int(arguments["FILTER_WINDOW"])
+	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
+	if AUTO_BUMP_SCALING:
+		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
+	else:
+		BUMP_SCALING = float(arguments["BUMP_SCALING"])
 	
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
@@ -175,16 +187,15 @@ func _physics_process(delta: float) -> void:
 				current_state = STATE_WALL_DETECTED
 
 		STATE_WALL_DETECTED:
+			if line_detected():
+				$LineFollower.update_line_following(sensors, delta)
 			if ultrasonic_distance < 0.0:
 				current_state = STATE_NORMAL
 			else:
 				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE, 0.0)
 				if absf(actual_forward_speed) < 0.01:
-					if (ultrasonic_distance <= DIST_THRESHOLD):
-						current_state = STATE_REVERSE
-					else:
-						current_state = STATE_AVOID
-						target_speed = 0.0
+					target_speed = 0.0
+					current_state = STATE_REVERSE
 				elif stopping_room <= 0.01:
 					target_speed = 0.0
 				else:
@@ -198,7 +209,9 @@ func _physics_process(delta: float) -> void:
 			curve_steer(distance_x, 0.0001, delta, false)
 			if distance_x >= BUMP_START:
 				match PRESET:
-					"soft":
+					"safe":
+						current_state = STATE_GET_BACK_SOFT
+					"normal":
 						current_state = STATE_GET_BACK_SOFT
 					"fast":
 						current_state = STATE_GET_BACK_FAST
@@ -206,8 +219,10 @@ func _physics_process(delta: float) -> void:
 				distance_curve = 0.0
 				
 		STATE_REVERSE:
+			if line_detected():
+				$LineFollower.update_line_following(sensors, delta, -1.0)
 			var brake_dist: float = current_speed * current_speed / (2.0 * MAX_ACCELERATION)
-			if reverse_braking or ultrasonic_distance + brake_dist >= DIST_THRESHOLD:
+			if reverse_braking or ultrasonic_distance < 0.0 or ultrasonic_distance + brake_dist >= STOP_DISTANCE + REVERSE_DISTANCE:
 				reverse_braking = true
 				target_speed = 0.0
 				if is_zero_approx(current_speed):
