@@ -25,8 +25,8 @@ func on_process(delta: float) -> void:
 			if get_parent().data_received == null:
 				print("Error while parsing received string")
 
-		# Send current data to send JSON packet every 50ms ish
-		if test > 0.05:
+		# Send current data to send JSON packet every 20ms ish
+		if test > 0.02:
 			var json_data = JSON.stringify(get_parent().data_to_send).to_utf8_buffer()
 			#print(json_data)
 			get_parent().socket.send(json_data)
