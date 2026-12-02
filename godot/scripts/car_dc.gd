@@ -214,12 +214,6 @@ func _physics_process(delta: float) -> void:
 
 	var ultrasonic_distance = get_ultrasonic_distance()
 
-	if current_state == STATE_NORMAL:
-		if not all_lines_detected():
-			left_start_line = true
-		elif left_start_line:
-			current_state = STATE_END
-
 	match current_state:
 		STATE_START:
 			target_speed = 0.0
@@ -236,6 +230,10 @@ func _physics_process(delta: float) -> void:
 				$LineFollower.update_line_following(sensors, delta)
 			if target_speed > 0.0 and ultrasonic_distance >= 0.0 and ultrasonic_distance <= DETECTION_FACTOR * STOP_DISTANCE:
 				current_state = STATE_WALL_DETECTED
+			if not all_lines_detected():
+				left_start_line = true
+			elif left_start_line:
+				current_state = STATE_END
 
 		STATE_WALL_DETECTED:
 			if line_detected():
