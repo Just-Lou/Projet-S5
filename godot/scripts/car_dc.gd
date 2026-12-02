@@ -208,11 +208,6 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var sensors: PackedByteArray = fsm.data_received["line_follower"]
 	var target_speed := clampf(SPEED_MPS, -MAX_SPEED, MAX_SPEED)
-	var forward: Vector3 = -$Visuals.global_basis.z
-	forward.y = 0.0
-	forward = forward.normalized()
-	var actual_forward_speed := linear_velocity.dot(forward)
-
 	var ultrasonic_distance = get_ultrasonic_distance()
 
 	if current_state == STATE_NORMAL:
@@ -245,7 +240,7 @@ func _physics_process(delta: float) -> void:
 				current_state = STATE_NORMAL
 			else:
 				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE, 0.0)
-				if absf(actual_forward_speed) < 0.01:
+				if absf(current_speed) < 0.01:
 					target_speed = 0.0
 					reverse_odo = 0.0
 					current_state = STATE_REVERSE
@@ -318,7 +313,4 @@ func _physics_process(delta: float) -> void:
 		fsm.data_to_send["steering_deg"] = rad_to_deg(steering_angle)
 
 
-	linear_velocity.x = forward.x * current_speed
-	linear_velocity.z = forward.z * current_speed
 	var turn_rate := current_speed * tan(steering_angle) / WHEELBASE
-	angular_velocity = Vector3.UP * turn_rate
