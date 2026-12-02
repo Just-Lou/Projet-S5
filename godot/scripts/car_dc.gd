@@ -79,12 +79,13 @@ func get_ultrasonic_distance() -> float:
 	var result: float
 	match FILTER_TYPE:
 		"median":
-			buffer.sort()
-			var mid := buffer.size() / 2
-			if buffer.size() % 2 == 0: 
-				result = (buffer[mid - 1] + buffer[mid]) / 2.0
+			var sorted_buffer = buffer.duplicate()
+			sorted_buffer.sort()
+			var mid := sorted_buffer.size() / 2
+			if sorted_buffer.size() % 2 == 0: 
+				result = (sorted_buffer[mid - 1] + sorted_buffer[mid]) / 2.0
 			else:
-				result = buffer[mid]
+				result = sorted_buffer[mid]
 		"mean":
 			var sum := 0.0
 			for value in buffer:
