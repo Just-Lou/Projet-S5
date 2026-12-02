@@ -45,6 +45,7 @@ var distance_curve := 0.0
 var bump_x := PackedFloat64Array()
 var bump_len := PackedFloat64Array()
 var reverse_braking := false
+var reverse_odo := 0.0
 var left_start_line := false
 var buffer: Array[float]
 
@@ -233,6 +234,7 @@ func _physics_process(delta: float) -> void:
 				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE, 0.0)
 				if absf(actual_forward_speed) < 0.01:
 					target_speed = 0.0
+					reverse_odo = 0.0
 					current_state = STATE_REVERSE
 				elif stopping_room <= 0.01:
 					target_speed = 0.0
@@ -259,8 +261,11 @@ func _physics_process(delta: float) -> void:
 		STATE_REVERSE:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta, -1.0)
+			else:
+				steer(0.0, delta)
+			reverse_odo += absf(current_speed) * delta
 			var brake_dist: float = current_speed * current_speed / (2.0 * MAX_ACCELERATION)
-			if reverse_braking or ultrasonic_distance < 0.0 or ultrasonic_distance + brake_dist >= STOP_DISTANCE + REVERSE_DISTANCE:
+			if reverse_braking or reverse_odo + brake_dist >= REVERSE_DISTANCE:
 				reverse_braking = true
 				target_speed = 0.0
 				if is_zero_approx(current_speed):
