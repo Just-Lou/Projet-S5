@@ -54,6 +54,7 @@ var distance_curve := 0.0
 var bump_x := PackedFloat64Array()
 var bump_len := PackedFloat64Array()
 var reverse_braking := false
+var wall_braking := false
 var reverse_odo := 0.0
 var stop_timer := 0.0
 var stop_reference := -1.0
@@ -267,17 +268,17 @@ func _physics_process(delta: float) -> void:
 		STATE_WALL_DETECTED:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
-			if ultrasonic_distance < 0.0:
+			if ultrasonic_distance < 0.0 and not wall_braking:
 				current_state = STATE_NORMAL
 			else:
 				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE - absf(current_speed) * SENSOR_LATENCY, 0.0)
-				if absf(current_speed) < 0.01:
+				if wall_braking or stopping_room <= 0.01:
+					wall_braking = true
 					target_speed = 0.0
-					if wait_until_stopped(ultrasonic_distance, delta):
+					if absf(current_speed) < 0.01 and wait_until_stopped(ultrasonic_distance, delta):
+						wall_braking = false
 						reverse_odo = 0.0
 						current_state = STATE_REVERSE
-				elif stopping_room <= 0.01:
-					target_speed = 0.0
 				else:
 					target_speed = minf(maxf(SPEED_MPS, 0.0), sqrt(2.0 * MAX_ACCELERATION * stopping_room))
 
