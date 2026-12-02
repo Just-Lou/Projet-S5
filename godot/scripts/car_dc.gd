@@ -33,6 +33,30 @@ var STOP_HOLD_TIME := 0.5
 var STOP_TOLERANCE := 0.015
 var MARBLE_ARM := 0.08
 
+const REQUIRED_PARAMETERS := [
+	"PRESET",
+	"MAX_STEERING_DEGREES",
+	"STOP_DISTANCE",
+	"DETECTION_FACTOR",
+	"DISTANCE_THRESHOLD",
+	"REVERSE_DISTANCE",
+	"BUMP_SCALING",
+	"AUTO_BUMP_SCALING",
+	"SENSOR_OFFSET",
+	"ACCEL_FACTOR",
+	"PID_WEIGHT_FACTOR",
+	"BUMP_START_OFFSET",
+	"FILTER_TYPE",
+	"FILTER_WINDOW",
+	"SENSOR_LATENCY",
+	"REVERSE_LATENCY",
+	"STOP_HOLD_TIME",
+	"MARBLE_ARM",
+	"MOTOR_MPS_PER_PERCENT",
+	"MOTOR_DEADBAND_PERCENT",
+	"MAX_MOTOR_PERCENT",
+]
+
 var MAX_BUMP_SLOPE := 0.7986
 
 var STATE_NORMAL := 0
@@ -205,6 +229,12 @@ func _ready() -> void:
 		if argument.contains("="):
 			var key_value = argument.split("=")
 			arguments[key_value[0].trim_prefix("--")] = key_value[1]
+	var missing := REQUIRED_PARAMETERS.filter(func(key): return not arguments.has(key))
+	if not missing.is_empty():
+		printerr("Paramètres manquants dans parameters.txt : ", ", ".join(PackedStringArray(missing)))
+		set_physics_process(false)
+		get_tree().quit(1)
+		return
 	PRESET = arguments["PRESET"]
 	MAX_STEER_DEG = float(arguments["MAX_STEERING_DEGREES"])
 	STOP_DISTANCE = float(arguments["STOP_DISTANCE"])
