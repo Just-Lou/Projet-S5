@@ -26,6 +26,7 @@ var MOTOR_MPS_PER_PERCENT := 0.00717
 var MOTOR_DEADBAND_PERCENT := 10.5
 var MAX_MOTOR_PERCENT := 30.0
 var FILTER_TYPE := "median"
+var SENSOR_LATENCY := 0.25
 
 var MAX_BUMP_SLOPE := 0.7986
 
@@ -96,12 +97,15 @@ func all_lines_detected() -> bool:
 			return false
 	return true
 
-## Retourne la distance ultrason filtrée sur les FILTER_WINDOW dernières mesures.
+## Retourne la distance ultrason filtrée sur les FILTER_WINDOW dernières mesures valides, -1.0 si aucune.
 func get_ultrasonic_distance() -> float:
 	var new_data = fsm.data_received["ultrasonic_distance"]
-	buffer.append(new_data)
-	if buffer.size() > FILTER_WINDOW:
-		buffer.pop_front()
+	if new_data >= 0.0:
+		buffer.append(new_data)
+		if buffer.size() > FILTER_WINDOW:
+			buffer.pop_front()
+	if buffer.is_empty():
+		return -1.0
 
 	var result: float
 	match FILTER_TYPE:
@@ -119,7 +123,7 @@ func get_ultrasonic_distance() -> float:
 				sum += value
 			result = sum / buffer.size()
 		_:
-			result = new_data
+			result = buffer.back()
 	return result
 
 func bump(x: float) -> float:
@@ -193,6 +197,7 @@ func _ready() -> void:
 	MOTOR_MPS_PER_PERCENT = float(arguments["MOTOR_MPS_PER_PERCENT"])
 	MOTOR_DEADBAND_PERCENT = float(arguments["MOTOR_DEADBAND_PERCENT"])
 	MAX_MOTOR_PERCENT = float(arguments["MAX_MOTOR_PERCENT"])
+	SENSOR_LATENCY = float(arguments["SENSOR_LATENCY"])
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
@@ -239,7 +244,7 @@ func _physics_process(delta: float) -> void:
 			if ultrasonic_distance < 0.0:
 				current_state = STATE_NORMAL
 			else:
-				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE, 0.0)
+				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE - absf(current_speed) * SENSOR_LATENCY, 0.0)
 				if absf(current_speed) < 0.01:
 					target_speed = 0.0
 					reverse_odo = 0.0
