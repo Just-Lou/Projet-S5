@@ -22,6 +22,9 @@ var MAX_STEER_RAD := deg_to_rad(MAX_STEER_DEG)
 var MAX_ACCELERATION := 0.733689396 * ACCEL_FACTOR
 var MAX_SPEED := sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
 var FILTER_WINDOW := 5
+var MOTOR_MPS_PER_PERCENT := 0.00717
+var MOTOR_DEADBAND_PERCENT := 10.5
+var MAX_MOTOR_PERCENT := 30.0
 var FILTER_TYPE := "median"
 
 var MAX_BUMP_SLOPE := 0.7986
@@ -32,16 +35,20 @@ var STATE_AVOID := 2
 var STATE_REVERSE := 3
 var STATE_GET_BACK_SOFT := 4
 var STATE_GET_BACK_FAST := 5
-var current_state := STATE_NORMAL
+var STATE_START := 6
+var STATE_END := 7
+var current_state := STATE_START
 
 var current_speed: float = 0.0
 var steering_angle := 0.0
+var requested_steering := 0.0
 var tire_width := 0.027
 var distance_x := -1.0
 var distance_curve := 0.0
 var bump_x := PackedFloat64Array()
 var bump_len := PackedFloat64Array()
 var reverse_braking := false
+var left_start_line := false
 var buffer: Array[float]
 
 @onready var _wheels: Array[WheelMotor] = [
@@ -56,8 +63,18 @@ var buffer: Array[float]
 func move(speed: float) -> void:
 	self.SPEED_MPS = speed
 
+## Retourne la vitesse maximale pour que le braquage demandé respecte MAX_ACCELERATION en virage.
+func max_turn_speed() -> float:
+	var tan_steer := absf(tan(requested_steering))
+	if is_zero_approx(tan_steer):
+		return INF
+	return sqrt(MAX_ACCELERATION * WHEELBASE / tan_steer)
+
 func steer(angle: float, delta: float = 0.0) -> void:
 	var max_angle := deg_to_rad(MAX_STEER_DEG)
+	requested_steering = clampf(angle, -max_angle, max_angle)
+	if absf(current_speed) > 0.001:
+		max_angle = minf(max_angle, atan(MAX_ACCELERATION * WHEELBASE / (current_speed * current_speed)))
 	var target_angle := clampf(angle, -max_angle, max_angle)
 	if delta <= 0.0:
 		delta = get_physics_process_delta_time()
@@ -71,6 +88,14 @@ func line_detected() -> bool:
 			return true
 	return false
 
+## Indique si tous les capteurs de ligne voient la ligne.
+func all_lines_detected() -> bool:
+	for sensor_value in fsm.data_received["line_follower"]:
+		if sensor_value == 0:
+			return false
+	return true
+
+## Retourne la distance ultrason filtrée sur les FILTER_WINDOW dernières mesures.
 func get_ultrasonic_distance() -> float:
 	var new_data = fsm.data_received["ultrasonic_distance"]
 	buffer.append(new_data)
@@ -80,12 +105,13 @@ func get_ultrasonic_distance() -> float:
 	var result: float
 	match FILTER_TYPE:
 		"median":
-			buffer.sort()
-			var mid := buffer.size() / 2
-			if buffer.size() % 2 == 0: 
-				result = (buffer[mid - 1] + buffer[mid]) / 2.0
+			var sorted_buffer := buffer.duplicate()
+			sorted_buffer.sort()
+			var mid := sorted_buffer.size() / 2
+			if sorted_buffer.size() % 2 == 0: 
+				result = (sorted_buffer[mid - 1] + sorted_buffer[mid]) / 2.0
 			else:
-				result = buffer[mid]
+				result = sorted_buffer[mid]
 		"mean":
 			var sum := 0.0
 			for value in buffer:
@@ -137,6 +163,13 @@ func compute_bump_scaling(stop_distance: float) -> float:
 		return 3.0
 	return 0.3 * pow(stop_distance, -1.47)
 
+## Retourne le pourcentage moteur qui donne la vitesse réelle demandée en m/s.
+func speed_to_motor_percent(speed: float) -> int:
+	if absf(speed) < 0.005:
+		return 0
+	var percent := absf(speed) / MOTOR_MPS_PER_PERCENT + MOTOR_DEADBAND_PERCENT
+	return int(signf(speed) * roundf(minf(percent, MAX_MOTOR_PERCENT)))
+
 func _ready() -> void:
 	var arguments = {}
 	for argument in OS.get_cmdline_user_args():
@@ -156,6 +189,9 @@ func _ready() -> void:
 	BUMP_START = float(arguments["BUMP_START_OFFSET"])
 	FILTER_TYPE = arguments["FILTER_TYPE"]
 	FILTER_WINDOW = int(arguments["FILTER_WINDOW"])
+	MOTOR_MPS_PER_PERCENT = float(arguments["MOTOR_MPS_PER_PERCENT"])
+	MOTOR_DEADBAND_PERCENT = float(arguments["MOTOR_DEADBAND_PERCENT"])
+	MAX_MOTOR_PERCENT = float(arguments["MAX_MOTOR_PERCENT"])
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
@@ -164,7 +200,7 @@ func _ready() -> void:
 	
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
-	MAX_SPEED = sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
+	MAX_SPEED = minf(sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION), MOTOR_MPS_PER_PERCENT * (MAX_MOTOR_PERCENT - MOTOR_DEADBAND_PERCENT))
 	
 	bump_table()
 
@@ -178,7 +214,23 @@ func _physics_process(delta: float) -> void:
 
 	var ultrasonic_distance = get_ultrasonic_distance()
 
+	if current_state == STATE_NORMAL:
+		if not all_lines_detected():
+			left_start_line = true
+		elif left_start_line:
+			current_state = STATE_END
+
 	match current_state:
+		STATE_START:
+			target_speed = 0.0
+			if all_lines_detected():
+				left_start_line = false
+				current_state = STATE_NORMAL
+
+		STATE_END:
+			target_speed = 0.0
+			steer(0.0, delta)
+
 		STATE_NORMAL:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
@@ -249,16 +301,15 @@ func _physics_process(delta: float) -> void:
 				current_state = STATE_NORMAL
 				
 
+	target_speed = clampf(target_speed, -MAX_SPEED, MAX_SPEED)
+	target_speed = clampf(target_speed, -max_turn_speed(), max_turn_speed())
 	current_speed = move_toward(current_speed, target_speed, MAX_ACCELERATION * delta)
 
 	for wheel in _wheels:
 		wheel.set_angular_speed(current_speed / wheel.radius)
 
 	if is_instance_valid(fsm):
-		var wheel_speed_command := 0
-		if MAX_SPEED > 0.0:
-			wheel_speed_command = roundi(clampf(current_speed / MAX_SPEED, -1.0, 1.0) * 100.0)
-		fsm.data_to_send["wheel_speed"] = wheel_speed_command
+		fsm.data_to_send["wheel_speed"] = speed_to_motor_percent(current_speed)
 		fsm.data_to_send["steering_deg"] = rad_to_deg(steering_angle)
 
 

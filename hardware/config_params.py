@@ -18,6 +18,9 @@ def preset_normal():
         f.write("--BUMP_START_OFFSET=1.0\n")
         f.write("--FILTER_TYPE=median\n")
         f.write("--FILTER_WINDOW=7\n")
+        f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
+        f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
+        f.write("--MAX_MOTOR_PERCENT=30\n")
     print("Normal preset parameters written to parameters.txt")
 
 
@@ -38,6 +41,9 @@ def preset_safe():
         f.write("--BUMP_START_OFFSET=1.0\n")
         f.write("--FILTER_TYPE=median\n")
         f.write("--FILTER_WINDOW=10\n")
+        f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
+        f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
+        f.write("--MAX_MOTOR_PERCENT=30\n")
     print("Safe preset parameters written to parameters.txt")
 
 
@@ -56,8 +62,11 @@ def preset_fast():
         f.write("--ACCEL_FACTOR=1.0\n")
         f.write("--PID_WEIGHT_FACTOR=1.3\n")
         f.write("--BUMP_START_OFFSET=1.0\n")
-        f.write("--FILTER_TYPE=mean\n")
+        f.write("--FILTER_TYPE=median\n")
         f.write("--FILTER_WINDOW=5\n")
+        f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
+        f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
+        f.write("--MAX_MOTOR_PERCENT=30\n")
     print("Fast preset parameters written to parameters.txt")
 
 def execute():
