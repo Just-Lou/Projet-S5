@@ -16,7 +16,7 @@ from SunFounder_Ultrasonic_Avoidance import Ultrasonic_Avoidance
 
 PORT = 8765
 
-MAX_MOTOR_SPEED_PERCENT = 30
+MAX_MOTOR_SPEED_PERCENT = 50
 ULTRASONIC_POLL_INTERVAL = 0.1
 
 MAX_STEERING_ANGLE_DEG = 180
