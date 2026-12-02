@@ -29,6 +29,9 @@ var FILTER_TYPE := "median"
 var SENSOR_LATENCY := 0.25
 var REVERSE_LATENCY := 0.25
 var REVERSE_ODO_LIMIT := 1.5
+var STOP_HOLD_TIME := 0.5
+var STOP_TOLERANCE := 0.015
+var MARBLE_ARM := 0.08
 
 var MAX_BUMP_SLOPE := 0.7986
 
@@ -52,6 +55,8 @@ var bump_x := PackedFloat64Array()
 var bump_len := PackedFloat64Array()
 var reverse_braking := false
 var reverse_odo := 0.0
+var stop_timer := 0.0
+var stop_reference := -1.0
 var left_start_line := false
 var buffer: Array[float]
 
@@ -82,8 +87,24 @@ func steer(angle: float, delta: float = 0.0) -> void:
 	var target_angle := clampf(angle, -max_angle, max_angle)
 	if delta <= 0.0:
 		delta = get_physics_process_delta_time()
-	var max_angle_change := deg_to_rad(MAX_STEERING_SPEED_DEG_PER_SECOND) * delta
+	var max_steer_rate := deg_to_rad(MAX_STEERING_SPEED_DEG_PER_SECOND)
+	if absf(current_speed) > 0.001:
+		var sec2 := 1.0 + tan(steering_angle) * tan(steering_angle)
+		max_steer_rate = minf(max_steer_rate, MAX_ACCELERATION * WHEELBASE / (MARBLE_ARM * absf(current_speed) * sec2))
+	var max_angle_change := max_steer_rate * delta
 	steering_angle = move_toward(steering_angle, target_angle, max_angle_change)
+
+## Indique si le robot est resté immobile STOP_HOLD_TIME secondes, l'ultrason ne devant pas varier de plus de STOP_TOLERANCE.
+func wait_until_stopped(distance: float, delta: float) -> bool:
+	if stop_timer == 0.0 or (distance >= 0.0 and stop_reference >= 0.0 and absf(distance - stop_reference) > STOP_TOLERANCE):
+		stop_timer = 0.0
+		stop_reference = distance
+	stop_timer += delta
+	if stop_timer < STOP_HOLD_TIME:
+		return false
+	stop_timer = 0.0
+	stop_reference = -1.0
+	return true
 
 func line_detected() -> bool:
 	# for sensor_value in $LineFollower/sensor_array.line_follower_array:
@@ -201,6 +222,8 @@ func _ready() -> void:
 	MAX_MOTOR_PERCENT = float(arguments["MAX_MOTOR_PERCENT"])
 	SENSOR_LATENCY = float(arguments["SENSOR_LATENCY"])
 	REVERSE_LATENCY = float(arguments["REVERSE_LATENCY"])
+	STOP_HOLD_TIME = float(arguments["STOP_HOLD_TIME"])
+	MARBLE_ARM = float(arguments["MARBLE_ARM"])
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
@@ -250,8 +273,9 @@ func _physics_process(delta: float) -> void:
 				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE - absf(current_speed) * SENSOR_LATENCY, 0.0)
 				if absf(current_speed) < 0.01:
 					target_speed = 0.0
-					reverse_odo = 0.0
-					current_state = STATE_REVERSE
+					if wait_until_stopped(ultrasonic_distance, delta):
+						reverse_odo = 0.0
+						current_state = STATE_REVERSE
 				elif stopping_room <= 0.01:
 					target_speed = 0.0
 				else:
@@ -291,7 +315,7 @@ func _physics_process(delta: float) -> void:
 			if reverse_braking or reverse_done:
 				reverse_braking = true
 				target_speed = 0.0
-				if is_zero_approx(current_speed):
+				if is_zero_approx(current_speed) and wait_until_stopped(ultrasonic_distance, delta):
 					reverse_braking = false
 					current_state = STATE_AVOID
 			else:
