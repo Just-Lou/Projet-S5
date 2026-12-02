@@ -27,6 +27,8 @@ var MOTOR_DEADBAND_PERCENT := 10.5
 var MAX_MOTOR_PERCENT := 30.0
 var FILTER_TYPE := "median"
 var SENSOR_LATENCY := 0.25
+var REVERSE_LATENCY := 0.25
+var REVERSE_ODO_LIMIT := 1.5
 
 var MAX_BUMP_SLOPE := 0.7986
 
@@ -198,6 +200,7 @@ func _ready() -> void:
 	MOTOR_DEADBAND_PERCENT = float(arguments["MOTOR_DEADBAND_PERCENT"])
 	MAX_MOTOR_PERCENT = float(arguments["MAX_MOTOR_PERCENT"])
 	SENSOR_LATENCY = float(arguments["SENSOR_LATENCY"])
+	REVERSE_LATENCY = float(arguments["REVERSE_LATENCY"])
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
@@ -278,7 +281,14 @@ func _physics_process(delta: float) -> void:
 				steer(0.0, delta)
 			reverse_odo += absf(current_speed) * delta
 			var brake_dist: float = current_speed * current_speed / (2.0 * MAX_ACCELERATION)
-			if reverse_braking or reverse_odo + brake_dist >= REVERSE_DISTANCE:
+			var reverse_done: bool
+			if ultrasonic_distance >= 0.0:
+				reverse_done = ultrasonic_distance + absf(current_speed) * REVERSE_LATENCY + brake_dist >= STOP_DISTANCE + REVERSE_DISTANCE
+			else:
+				reverse_done = reverse_odo + brake_dist >= REVERSE_DISTANCE
+			if reverse_odo + brake_dist >= REVERSE_ODO_LIMIT * REVERSE_DISTANCE:
+				reverse_done = true
+			if reverse_braking or reverse_done:
 				reverse_braking = true
 				target_speed = 0.0
 				if is_zero_approx(current_speed):
