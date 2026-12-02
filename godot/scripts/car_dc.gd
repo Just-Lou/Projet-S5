@@ -22,6 +22,9 @@ var MAX_STEER_RAD := deg_to_rad(MAX_STEER_DEG)
 var MAX_ACCELERATION := 0.733689396 * ACCEL_FACTOR
 var MAX_SPEED := sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
 var FILTER_WINDOW := 5
+var MOTOR_MPS_PER_PERCENT := 0.00717
+var MOTOR_DEADBAND_PERCENT := 10.5
+var MAX_MOTOR_PERCENT := 30.0
 var FILTER_TYPE := "median"
 
 var MAX_BUMP_SLOPE := 0.7986
@@ -161,6 +164,13 @@ func compute_bump_scaling(stop_distance: float) -> float:
 		return 3.0
 	return 0.3 * pow(stop_distance, -1.47)
 
+## Retourne le pourcentage moteur qui donne la vitesse réelle demandée en m/s.
+func speed_to_motor_percent(speed: float) -> int:
+	if absf(speed) < 0.005:
+		return 0
+	var percent := absf(speed) / MOTOR_MPS_PER_PERCENT + MOTOR_DEADBAND_PERCENT
+	return int(signf(speed) * roundf(minf(percent, MAX_MOTOR_PERCENT)))
+
 func _ready() -> void:
 	var arguments = {}
 	for argument in OS.get_cmdline_user_args():
@@ -180,6 +190,9 @@ func _ready() -> void:
 	BUMP_START = float(arguments["BUMP_START_OFFSET"])
 	FILTER_TYPE = arguments["FILTER_TYPE"]
 	FILTER_WINDOW = int(arguments["FILTER_WINDOW"])
+	MOTOR_MPS_PER_PERCENT = float(arguments["MOTOR_MPS_PER_PERCENT"])
+	MOTOR_DEADBAND_PERCENT = float(arguments["MOTOR_DEADBAND_PERCENT"])
+	MAX_MOTOR_PERCENT = float(arguments["MAX_MOTOR_PERCENT"])
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
@@ -188,7 +201,7 @@ func _ready() -> void:
 	
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
-	MAX_SPEED = sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
+	MAX_SPEED = minf(sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION), MOTOR_MPS_PER_PERCENT * (MAX_MOTOR_PERCENT - MOTOR_DEADBAND_PERCENT))
 	
 	bump_table()
 
@@ -293,6 +306,7 @@ func _physics_process(delta: float) -> void:
 				current_state = STATE_NORMAL
 				
 
+	target_speed = clampf(target_speed, -MAX_SPEED, MAX_SPEED)
 	target_speed = clampf(target_speed, -max_turn_speed(), max_turn_speed())
 	current_speed = move_toward(current_speed, target_speed, MAX_ACCELERATION * delta)
 
@@ -300,10 +314,7 @@ func _physics_process(delta: float) -> void:
 		wheel.set_angular_speed(current_speed / wheel.radius)
 
 	if is_instance_valid(fsm):
-		var wheel_speed_command := 0
-		if MAX_SPEED > 0.0:
-			wheel_speed_command = roundi(clampf(current_speed / MAX_SPEED, -1.0, 1.0) * 100.0)
-		fsm.data_to_send["wheel_speed"] = wheel_speed_command
+		fsm.data_to_send["wheel_speed"] = speed_to_motor_percent(current_speed)
 		fsm.data_to_send["steering_deg"] = rad_to_deg(steering_angle)
 
 
