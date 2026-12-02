@@ -2,7 +2,12 @@ import asyncio
 import json
 import logging
 import math
-from websockets.asyncio.server import serve
+import os
+
+try:
+    from websockets.asyncio.server import serve
+except ImportError:
+    from websockets.server import serve
 
 import picar
 from picar import back_wheels, front_wheels
@@ -18,6 +23,7 @@ MAX_STEERING_ANGLE_DEG = 180
 STEERING_ANGLE_OFFSET = 8
 
 SENSOR_REFERENCES = 67
+REFERENCES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "line_references.json")
 
 logger = logging.getLogger("picar_wheel_bridge")
 
@@ -28,7 +34,17 @@ line_follower = Line_Follower.Line_Follower()
 ultrasonic_sensor = Ultrasonic_Avoidance.Ultrasonic_Avoidance(20) # JE SAIS PAS A QUOI SERT LE (20)
 latest_ultrasonic_distance = 1000
 steering.turning_max = MAX_STEERING_ANGLE_DEG
-line_follower.references = [SENSOR_REFERENCES, SENSOR_REFERENCES, SENSOR_REFERENCES, SENSOR_REFERENCES, SENSOR_REFERENCES]
+
+
+def load_references():
+    """Retourne les seuils calibrés par calibrate_line.py, sinon SENSOR_REFERENCES pour chaque capteur."""
+    if os.path.exists(REFERENCES_FILE):
+        with open(REFERENCES_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    return [SENSOR_REFERENCES] * 5
+
+
+line_follower.references = load_references()
 
 
 def apply_wheel_speed(wheel_speed):
@@ -64,7 +80,7 @@ async def handler(ws):
         apply_steering(data.get("steering_deg", 0))
 
         await ws.send(json.dumps({
-            "line_follower": line_follower.read_digital(),
+            "line_follower": [1 if value == 1 else 0 for value in line_follower.read_digital()],
             "ultrasonic_distance": latest_ultrasonic_distance/100,
         }))
 

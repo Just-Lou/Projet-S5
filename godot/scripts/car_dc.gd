@@ -32,7 +32,9 @@ var STATE_AVOID := 2
 var STATE_REVERSE := 3
 var STATE_GET_BACK_SOFT := 4
 var STATE_GET_BACK_FAST := 5
-var current_state := STATE_NORMAL
+var STATE_START := 6
+var STATE_END := 7
+var current_state := STATE_START
 
 var current_speed: float = 0.0
 var steering_angle := 0.0
@@ -43,6 +45,7 @@ var distance_curve := 0.0
 var bump_x := PackedFloat64Array()
 var bump_len := PackedFloat64Array()
 var reverse_braking := false
+var left_start_line := false
 var buffer: Array[float]
 
 @onready var _wheels: Array[WheelMotor] = [
@@ -82,6 +85,14 @@ func line_detected() -> bool:
 			return true
 	return false
 
+## Indique si tous les capteurs de ligne voient la ligne.
+func all_lines_detected() -> bool:
+	for sensor_value in fsm.data_received["line_follower"]:
+		if sensor_value == 0:
+			return false
+	return true
+
+## Retourne la distance ultrason filtrée sur les FILTER_WINDOW dernières mesures.
 func get_ultrasonic_distance() -> float:
 	var new_data = fsm.data_received["ultrasonic_distance"]
 	buffer.append(new_data)
@@ -91,7 +102,7 @@ func get_ultrasonic_distance() -> float:
 	var result: float
 	match FILTER_TYPE:
 		"median":
-			var sorted_buffer = buffer.duplicate()
+			var sorted_buffer := buffer.duplicate()
 			sorted_buffer.sort()
 			var mid := sorted_buffer.size() / 2
 			if sorted_buffer.size() % 2 == 0: 
@@ -190,7 +201,23 @@ func _physics_process(delta: float) -> void:
 
 	var ultrasonic_distance = get_ultrasonic_distance()
 
+	if current_state == STATE_NORMAL:
+		if not all_lines_detected():
+			left_start_line = true
+		elif left_start_line:
+			current_state = STATE_END
+
 	match current_state:
+		STATE_START:
+			target_speed = 0.0
+			if all_lines_detected():
+				left_start_line = false
+				current_state = STATE_NORMAL
+
+		STATE_END:
+			target_speed = 0.0
+			steer(0.0, delta)
+
 		STATE_NORMAL:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
