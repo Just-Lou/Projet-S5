@@ -30,32 +30,6 @@ var SENSOR_LATENCY := 0.25
 var REVERSE_LATENCY := 0.25
 var REVERSE_ODO_LIMIT := 1.5
 var STOP_HOLD_TIME := 0.5
-var STOP_TOLERANCE := 0.015
-var MARBLE_ARM := 0.08
-
-const REQUIRED_PARAMETERS := [
-	"PRESET",
-	"MAX_STEERING_DEGREES",
-	"STOP_DISTANCE",
-	"DETECTION_FACTOR",
-	"DISTANCE_THRESHOLD",
-	"REVERSE_DISTANCE",
-	"BUMP_SCALING",
-	"AUTO_BUMP_SCALING",
-	"SENSOR_OFFSET",
-	"ACCEL_FACTOR",
-	"PID_WEIGHT_FACTOR",
-	"BUMP_START_OFFSET",
-	"FILTER_TYPE",
-	"FILTER_WINDOW",
-	"SENSOR_LATENCY",
-	"REVERSE_LATENCY",
-	"STOP_HOLD_TIME",
-	"MARBLE_ARM",
-	"MOTOR_MPS_PER_PERCENT",
-	"MOTOR_DEADBAND_PERCENT",
-	"MAX_MOTOR_PERCENT",
-]
 
 var MAX_BUMP_SLOPE := 0.7986
 
@@ -81,7 +55,6 @@ var reverse_braking := false
 var wall_braking := false
 var reverse_odo := 0.0
 var stop_timer := 0.0
-var stop_reference := -1.0
 var left_start_line := false
 var buffer: Array[float]
 
@@ -112,23 +85,15 @@ func steer(angle: float, delta: float = 0.0) -> void:
 	var target_angle := clampf(angle, -max_angle, max_angle)
 	if delta <= 0.0:
 		delta = get_physics_process_delta_time()
-	var max_steer_rate := deg_to_rad(MAX_STEERING_SPEED_DEG_PER_SECOND)
-	if absf(current_speed) > 0.001:
-		var sec2 := 1.0 + tan(steering_angle) * tan(steering_angle)
-		max_steer_rate = minf(max_steer_rate, MAX_ACCELERATION * WHEELBASE / (MARBLE_ARM * absf(current_speed) * sec2))
-	var max_angle_change := max_steer_rate * delta
+	var max_angle_change := deg_to_rad(MAX_STEERING_SPEED_DEG_PER_SECOND) * delta
 	steering_angle = move_toward(steering_angle, target_angle, max_angle_change)
 
-## Indique si le robot est resté immobile STOP_HOLD_TIME secondes, l'ultrason ne devant pas varier de plus de STOP_TOLERANCE.
-func wait_until_stopped(distance: float, delta: float) -> bool:
-	if stop_timer == 0.0 or (distance >= 0.0 and stop_reference >= 0.0 and absf(distance - stop_reference) > STOP_TOLERANCE):
-		stop_timer = 0.0
-		stop_reference = distance
+## Indique si le robot est resté arrêté STOP_HOLD_TIME secondes.
+func wait_until_stopped(delta: float) -> bool:
 	stop_timer += delta
 	if stop_timer < STOP_HOLD_TIME:
 		return false
 	stop_timer = 0.0
-	stop_reference = -1.0
 	return true
 
 func line_detected() -> bool:
@@ -229,12 +194,6 @@ func _ready() -> void:
 		if argument.contains("="):
 			var key_value = argument.split("=")
 			arguments[key_value[0].trim_prefix("--")] = key_value[1]
-	var missing := REQUIRED_PARAMETERS.filter(func(key): return not arguments.has(key))
-	if not missing.is_empty():
-		printerr("Paramètres manquants dans parameters.txt : ", ", ".join(PackedStringArray(missing)))
-		set_physics_process(false)
-		get_tree().quit(1)
-		return
 	PRESET = arguments["PRESET"]
 	MAX_STEER_DEG = float(arguments["MAX_STEERING_DEGREES"])
 	STOP_DISTANCE = float(arguments["STOP_DISTANCE"])
@@ -254,7 +213,6 @@ func _ready() -> void:
 	SENSOR_LATENCY = float(arguments["SENSOR_LATENCY"])
 	REVERSE_LATENCY = float(arguments["REVERSE_LATENCY"])
 	STOP_HOLD_TIME = float(arguments["STOP_HOLD_TIME"])
-	MARBLE_ARM = float(arguments["MARBLE_ARM"])
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
@@ -305,7 +263,7 @@ func _physics_process(delta: float) -> void:
 				if wall_braking or stopping_room <= 0.01:
 					wall_braking = true
 					target_speed = 0.0
-					if absf(current_speed) < 0.01 and wait_until_stopped(ultrasonic_distance, delta):
+					if absf(current_speed) < 0.01:
 						wall_braking = false
 						reverse_odo = 0.0
 						current_state = STATE_REVERSE
@@ -346,7 +304,7 @@ func _physics_process(delta: float) -> void:
 			if reverse_braking or reverse_done:
 				reverse_braking = true
 				target_speed = 0.0
-				if is_zero_approx(current_speed) and wait_until_stopped(ultrasonic_distance, delta):
+				if is_zero_approx(current_speed) and wait_until_stopped(delta):
 					reverse_braking = false
 					current_state = STATE_AVOID
 			else:
