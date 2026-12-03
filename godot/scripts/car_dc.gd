@@ -44,6 +44,8 @@ var LINE_STEER_RATE := 428.0
 var CURVE_SPEED_FACTOR := 1.0
 var CURVE_SLOW_TIME := 1.0
 var END_DECEL_FACTOR := 1.0
+var CURVE_DECEL_FACTOR := 1.0
+var LINE_INNER_WEIGHT := 0.5
 var AVOID_AMPLITUDE := 0.8
 var SEARCH_STEER_DEG := 15.0
 
@@ -132,6 +134,9 @@ func line_detected() -> bool:
 		if sensor_value != 0:
 			return true
 	return false
+	
+func line_follower_centered() -> bool:
+	return fsm.data_received["line_follower"][2]
 
 ## Indique si tous les capteurs de ligne voient la ligne.
 func all_lines_detected() -> bool:
@@ -271,6 +276,8 @@ func _ready() -> void:
 	CURVE_SPEED_FACTOR = float(arguments["CURVE_SPEED_FACTOR"])
 	CURVE_SLOW_TIME = float(arguments["CURVE_SLOW_TIME"])
 	END_DECEL_FACTOR = float(arguments["END_DECEL_FACTOR"])
+	CURVE_DECEL_FACTOR = float(arguments["CURVE_DECEL_FACTOR"])
+	LINE_INNER_WEIGHT = float(arguments["LINE_INNER_WEIGHT"])
 	AVOID_AMPLITUDE = float(arguments["AVOID_AMPLITUDE"])
 	SEARCH_STEER_DEG = float(arguments["SEARCH_STEER_DEG"])
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
@@ -416,7 +423,7 @@ func _physics_process(delta: float) -> void:
 				distance_curve += current_speed * delta
 			distance_x = curve_to_x(distance_curve * BUMP_START / adaptive_scale)
 			curve_steer(distance_x, 0.0001, delta, true, adaptive_bump_scaling, AVOID_MAX_STEER_RAD)
-			if line_detected():
+			if line_follower_centered():
 				current_state = STATE_NORMAL
 				steer(0, delta)
 				distance_x = -BUMP_START
@@ -451,6 +458,8 @@ func _physics_process(delta: float) -> void:
 	var accel_limit := MAX_ACCELERATION
 	if current_state == STATE_END:
 		accel_limit *= END_DECEL_FACTOR
+	elif current_state == STATE_NORMAL and curve_timer > 0.0 and target_speed < current_speed:
+		accel_limit *= CURVE_DECEL_FACTOR
 	current_speed = move_toward(current_speed, target_speed, accel_limit * delta)
 
 	for wheel in _wheels:

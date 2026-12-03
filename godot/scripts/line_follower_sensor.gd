@@ -31,7 +31,8 @@ func update_line_following(sensors: PackedByteArray, delta: float, direction: fl
 
 
 func _compute_error(sensors: PackedByteArray) -> float:
-	var weights = [-2.5, -0.5, 0.0, 0.5, 2.5]
+	var inner: float = car.LINE_INNER_WEIGHT
+	var weights = [-2.5, -inner, 0.0, inner, 2.5]
 
 	var sum := 0.0
 	var count := 0.0
