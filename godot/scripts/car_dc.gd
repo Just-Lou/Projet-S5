@@ -30,6 +30,19 @@ var SENSOR_LATENCY := 0.25
 var REVERSE_LATENCY := 0.25
 var REVERSE_ODO_LIMIT := 1.5
 var STOP_HOLD_TIME := 0.5
+var OBSTACLE_HALF_WIDTH := 0.04
+var CAR_HALF_WIDTH := 0.0725
+var CAR_LENGTH := 0.25
+var AVOID_MARGIN := 0.03
+var AVOID_GAIN := 3.4
+var AVOID_LENGTH_RATIO := 2.1
+var AVOID_MAX_STEER_DEG := 40.0
+var AVOID_MAX_STEER_RAD := deg_to_rad(AVOID_MAX_STEER_DEG)
+var REJOIN_SPEED_FACTOR := 0.6
+var REJOIN_TIME := 2.0
+var LINE_STEER_RATE := 428.0
+var CURVE_SPEED_FACTOR := 1.0
+var CURVE_SLOW_TIME := 1.0
 
 var MAX_BUMP_SLOPE := 0.7986
 
@@ -41,6 +54,9 @@ var STATE_GET_BACK_SOFT := 4
 var STATE_GET_BACK_FAST := 5
 var STATE_START := 6
 var STATE_END := 7
+var STATE_AVOID_ADAPTIVE := 8
+var STATE_PASS := 9
+var STATE_GET_BACK_ADAPTIVE := 10
 var current_state := STATE_START
 
 var current_speed: float = 0.0
@@ -57,6 +73,12 @@ var reverse_odo := 0.0
 var stop_timer := 0.0
 var left_start_line := false
 var buffer: Array[float]
+var avoid_scale := 0.0
+var adaptive_scale := 0.2
+var adaptive_bump_scaling := 1.0
+var pass_odo := 0.0
+var rejoin_timer := 0.0
+var curve_timer := 0.0
 
 @onready var _wheels: Array[WheelMotor] = [
 	$Visuals/wheel3 as WheelMotor,
@@ -77,7 +99,7 @@ func max_turn_speed() -> float:
 		return INF
 	return sqrt(MAX_ACCELERATION * WHEELBASE / tan_steer)
 
-func steer(angle: float, delta: float = 0.0) -> void:
+func steer(angle: float, delta: float = 0.0, rate_deg: float = -1.0) -> void:
 	var max_angle := deg_to_rad(MAX_STEER_DEG)
 	requested_steering = clampf(angle, -max_angle, max_angle)
 	if absf(current_speed) > 0.001:
@@ -85,7 +107,9 @@ func steer(angle: float, delta: float = 0.0) -> void:
 	var target_angle := clampf(angle, -max_angle, max_angle)
 	if delta <= 0.0:
 		delta = get_physics_process_delta_time()
-	var max_angle_change := deg_to_rad(MAX_STEERING_SPEED_DEG_PER_SECOND) * delta
+	if rate_deg < 0.0:
+		rate_deg = MAX_STEERING_SPEED_DEG_PER_SECOND
+	var max_angle_change := deg_to_rad(rate_deg) * delta
 	steering_angle = move_toward(steering_angle, target_angle, max_angle_change)
 
 ## Indique si le robot est resté arrêté STOP_HOLD_TIME secondes.
@@ -165,15 +189,27 @@ func curve_to_x(l: float) -> float:
 	var t := inverse_lerp(bump_len[i - 1], bump_len[i], l)
 	return lerpf(bump_x[i - 1], bump_x[i], t)
 
-func curve_steer(x: float, epsilon: float, delta: float, invert: bool) -> float:
-	var derivative = BUMP_SCALING * (bump(x+epsilon) - bump(x)) / epsilon
-	var angle = derivative / MAX_BUMP_SLOPE * MAX_STEER_RAD
+func curve_steer(x: float, epsilon: float, delta: float, invert: bool, scaling: float, max_steer: float) -> float:
+	var derivative = scaling * (bump(x+epsilon) - bump(x)) / epsilon
+	var angle = derivative / MAX_BUMP_SLOPE * max_steer
 	if (invert):
-		angle = clampf(-angle, -MAX_STEER_RAD, MAX_STEER_RAD)
+		angle = clampf(-angle, -max_steer, max_steer)
 	else:
-		angle = clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD)
+		angle = clampf(angle, -max_steer, max_steer)
 	steer(angle, delta)
 	return angle
+
+## Calcule la taille et l'amplitude du S adaptatif pour atteindre l'écart visé avant l'obstacle.
+func start_adaptive_avoid() -> void:
+	adaptive_scale = maxf(avoid_scale - AVOID_MARGIN, 0.05) / AVOID_LENGTH_RATIO
+	var target_offset := OBSTACLE_HALF_WIDTH + CAR_HALF_WIDTH + AVOID_MARGIN
+	adaptive_bump_scaling = target_offset / (AVOID_GAIN * adaptive_scale * adaptive_scale)
+	print("S adaptatif : distance=%.3f taille=%.3f amplitude=%.2f ecart=%.3f" % [avoid_scale, adaptive_scale, adaptive_bump_scaling, target_offset])
+	if adaptive_bump_scaling > 1.0:
+		printerr("Ecart vise trop grand pour la place disponible : augmenter REVERSE_DISTANCE")
+	distance_x = -BUMP_START
+	distance_curve = 0.0
+	pass_odo = 0.0
 
 ## Retourne le BUMP_SCALING adapté à la distance d'arrêt donnée.
 func compute_bump_scaling(stop_distance: float) -> float:
@@ -213,6 +249,18 @@ func _ready() -> void:
 	SENSOR_LATENCY = float(arguments["SENSOR_LATENCY"])
 	REVERSE_LATENCY = float(arguments["REVERSE_LATENCY"])
 	STOP_HOLD_TIME = float(arguments["STOP_HOLD_TIME"])
+	OBSTACLE_HALF_WIDTH = float(arguments["OBSTACLE_HALF_WIDTH"])
+	CAR_HALF_WIDTH = float(arguments["CAR_HALF_WIDTH"])
+	CAR_LENGTH = float(arguments["CAR_LENGTH"])
+	AVOID_MARGIN = float(arguments["AVOID_MARGIN"])
+	AVOID_GAIN = float(arguments["AVOID_GAIN"])
+	AVOID_LENGTH_RATIO = float(arguments["AVOID_LENGTH_RATIO"])
+	AVOID_MAX_STEER_DEG = float(arguments["AVOID_MAX_STEERING_DEGREES"])
+	REJOIN_SPEED_FACTOR = float(arguments["REJOIN_SPEED_FACTOR"])
+	REJOIN_TIME = float(arguments["REJOIN_TIME"])
+	LINE_STEER_RATE = float(arguments["LINE_STEER_RATE"])
+	CURVE_SPEED_FACTOR = float(arguments["CURVE_SPEED_FACTOR"])
+	CURVE_SLOW_TIME = float(arguments["CURVE_SLOW_TIME"])
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
@@ -220,6 +268,7 @@ func _ready() -> void:
 		BUMP_SCALING = float(arguments["BUMP_SCALING"])
 	
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
+	AVOID_MAX_STEER_RAD = deg_to_rad(AVOID_MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
 	MAX_SPEED = minf(sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION), MOTOR_MPS_PER_PERCENT * (MAX_MOTOR_PERCENT - MOTOR_DEADBAND_PERCENT))
 	
@@ -250,6 +299,8 @@ func _physics_process(delta: float) -> void:
 		STATE_NORMAL:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
+			if sensors[0] != 0 or sensors[4] != 0 or (curve_timer > 0.0 and (sensors[1] != 0 or sensors[3] != 0)):
+				curve_timer = CURVE_SLOW_TIME
 			if target_speed > 0.0 and ultrasonic_distance >= 0.0 and ultrasonic_distance <= DETECTION_FACTOR * STOP_DISTANCE:
 				current_state = STATE_WALL_DETECTED
 
@@ -275,7 +326,7 @@ func _physics_process(delta: float) -> void:
 			if (current_speed > 0):
 				distance_curve += current_speed * delta
 			distance_x = curve_to_x((distance_curve-SENSOR_OFFSET)*BUMP_START/(maxf(STOP_DISTANCE, DIST_THRESHOLD)))
-			curve_steer(distance_x, 0.0001, delta, false)
+			curve_steer(distance_x, 0.0001, delta, false, BUMP_SCALING, MAX_STEER_RAD)
 			if distance_x >= BUMP_START:
 				match PRESET:
 					"safe":
@@ -306,7 +357,12 @@ func _physics_process(delta: float) -> void:
 				target_speed = 0.0
 				if is_zero_approx(current_speed) and wait_until_stopped(delta):
 					reverse_braking = false
-					current_state = STATE_AVOID
+					avoid_scale = STOP_DISTANCE + REVERSE_DISTANCE
+					if PRESET == "fast":
+						start_adaptive_avoid()
+						current_state = STATE_AVOID_ADAPTIVE
+					else:
+						current_state = STATE_AVOID
 			else:
 				target_speed = minf(-SPEED_MPS, 0.0)
 		
@@ -315,13 +371,45 @@ func _physics_process(delta: float) -> void:
 			if (current_speed > 0):
 				distance_curve += current_speed * delta
 			distance_x = curve_to_x((distance_curve-SENSOR_OFFSET)*BUMP_START/(maxf(STOP_DISTANCE, DIST_THRESHOLD)))
-			curve_steer(distance_x, 0.0001, delta, true)
+			curve_steer(distance_x, 0.0001, delta, true, BUMP_SCALING, MAX_STEER_RAD)
 			if distance_x >= BUMP_START or line_detected():
 				current_state = STATE_NORMAL
 				steer(0, delta)
 				distance_x = -BUMP_START
 				distance_curve = 0.0
 			
+		STATE_AVOID_ADAPTIVE:
+			target_speed = maxf(SPEED_MPS, 0.0)
+			if current_speed > 0:
+				distance_curve += current_speed * delta
+			distance_x = curve_to_x(distance_curve * BUMP_START / adaptive_scale)
+			curve_steer(distance_x, 0.0001, delta, false, adaptive_bump_scaling, AVOID_MAX_STEER_RAD)
+			if distance_x >= BUMP_START:
+				distance_x = -BUMP_START
+				distance_curve = 0.0
+				pass_odo = 0.0
+				rejoin_timer = REJOIN_TIME
+				current_state = STATE_PASS
+
+		STATE_PASS:
+			target_speed = maxf(SPEED_MPS, 0.0)
+			steer(0.0, delta)
+			pass_odo += absf(current_speed) * delta
+			if pass_odo >= 2.0 * OBSTACLE_HALF_WIDTH + CAR_LENGTH + AVOID_MARGIN:
+				current_state = STATE_GET_BACK_ADAPTIVE
+
+		STATE_GET_BACK_ADAPTIVE:
+			target_speed = maxf(SPEED_MPS, 0.0)
+			if current_speed > 0:
+				distance_curve += current_speed * delta
+			distance_x = curve_to_x(distance_curve * BUMP_START / adaptive_scale)
+			curve_steer(distance_x, 0.0001, delta, true, adaptive_bump_scaling, AVOID_MAX_STEER_RAD)
+			if distance_x >= BUMP_START or line_detected():
+				current_state = STATE_NORMAL
+				steer(0, delta)
+				distance_x = -BUMP_START
+				distance_curve = 0.0
+
 		STATE_GET_BACK_FAST:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			steer(-asin(WHEELBASE / (STOP_DISTANCE - tire_width / 2.0)), delta)
@@ -329,6 +417,13 @@ func _physics_process(delta: float) -> void:
 				current_state = STATE_NORMAL
 				
 
+	if curve_timer > 0.0:
+		target_speed = clampf(target_speed, -CURVE_SPEED_FACTOR * MAX_SPEED, CURVE_SPEED_FACTOR * MAX_SPEED)
+		curve_timer -= delta
+	if rejoin_timer > 0.0:
+		target_speed = clampf(target_speed, -REJOIN_SPEED_FACTOR * MAX_SPEED, REJOIN_SPEED_FACTOR * MAX_SPEED)
+		if current_state == STATE_NORMAL:
+			rejoin_timer -= delta
 	target_speed = clampf(target_speed, -MAX_SPEED, MAX_SPEED)
 	target_speed = clampf(target_speed, -max_turn_speed(), max_turn_speed())
 	current_speed = move_toward(current_speed, target_speed, MAX_ACCELERATION * delta)

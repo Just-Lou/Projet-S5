@@ -27,7 +27,7 @@ func update_line_following(sensors: PackedByteArray, delta: float, direction: fl
 	var output := kp * error + ki * integral + kd * derivative
 	previous_error = error
 
-	car.steer(direction * output)
+	car.steer(direction * output, 0.0, car.LINE_STEER_RATE)
 
 
 func _compute_error(sensors: PackedByteArray) -> float:
