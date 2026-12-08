@@ -3,6 +3,7 @@ import json
 import logging
 import math
 import os
+import time
 
 try:
     from websockets.asyncio.server import serve
@@ -17,7 +18,7 @@ from SunFounder_Ultrasonic_Avoidance import Ultrasonic_Avoidance
 PORT = 8765
 
 MAX_MOTOR_SPEED_PERCENT = 50
-ULTRASONIC_POLL_INTERVAL = 0.1
+ULTRASONIC_POLL_INTERVAL = 0.02
 
 MAX_STEERING_ANGLE_DEG = 180
 STEERING_ANGLE_OFFSET = 8
@@ -73,15 +74,17 @@ async def update_ultrasonic_distance():
 
 async def handler(ws):
     async for message in ws:
-        print("Received:", message)
-
+        start = time.perf_counter()
         data = json.loads(message)
         apply_wheel_speed(data.get("wheel_speed", 0))
         apply_steering(data.get("steering_deg", 0))
+        line_values = [1 if value == 1 else 0 for value in line_follower.read_digital()]
 
         await ws.send(json.dumps({
-            "line_follower": [1 if value == 1 else 0 for value in line_follower.read_digital()],
+            "line_follower": line_values,
             "ultrasonic_distance": latest_ultrasonic_distance/100,
+            "echo": data.get("t", -1),
+            "proc_ms": (time.perf_counter() - start) * 1000.0,
         }))
 
 

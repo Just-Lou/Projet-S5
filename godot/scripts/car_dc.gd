@@ -48,6 +48,7 @@ var AVOID_AMPLITUDE := 0.8
 var SEARCH_STEER_DEG := 15.0
 
 var MAX_BUMP_SLOPE := 0.7986
+const DETECTION_MARGIN := 0.03
 
 var STATE_NORMAL := 0
 var STATE_WALL_DETECTED := 1
@@ -85,6 +86,23 @@ var pass_odo := 0.0
 var pass_length := 0.0
 var rejoin_timer := 0.0
 var curve_timer := 0.0
+var log_file: FileAccess
+var log_time := 0.0
+var log_frame := 0
+var ULTRASONIC_OFFSET := 0.0
+var BRAKE_MAX_DECEL := 0.29
+var BRAKE_DECEL := 0.20
+var MAX_REVERSE_TRAVEL := 0.25
+var FWD_MPS_PER_PERCENT := 0.0076
+var FWD_DEADBAND_PERCENT := 13.6
+var REV_MPS_PER_PERCENT := 0.0068
+var REV_DEADBAND_PERCENT := 12.9
+var reverse_start_distance := -1.0
+var sample_clock := 0.0
+var clock := 0.0
+var travel_total := 0.0
+var travel_times := PackedFloat64Array()
+var travel_values := PackedFloat64Array()
 
 @onready var _wheels: Array[WheelMotor] = [
 	$Visuals/wheel3 as WheelMotor,
@@ -145,7 +163,8 @@ func get_ultrasonic_distance() -> float:
 	var new_data = fsm.data_received["ultrasonic_distance"]
 	if new_data >= 0.0 and new_data != last_raw_distance:
 		last_raw_distance = new_data
-		buffer.append(new_data)
+		buffer.append(new_data - ULTRASONIC_OFFSET)
+		sample_clock = clock
 		if buffer.size() > FILTER_WINDOW:
 			buffer.pop_front()
 	if buffer.is_empty():
@@ -220,11 +239,80 @@ func start_adaptive_avoid() -> void:
 	pass_odo = 0.0
 	rejoin_timer = REJOIN_TIME
 
+## Retourne la vitesse réelle en m/s produite par une vitesse commandée, selon la calibration mesurée de chaque sens.
+func real_speed(commanded: float) -> float:
+	var percent := absf(speed_to_motor_percent(commanded))
+	if commanded >= 0.0:
+		return maxf(percent - FWD_DEADBAND_PERCENT, 0.0) * FWD_MPS_PER_PERCENT
+	return -maxf(percent - REV_DEADBAND_PERCENT, 0.0) * REV_MPS_PER_PERCENT
+
+## Retourne la distance réelle parcourue pendant un freinage de la vitesse commandée jusqu'à 0 à la décélération donnée.
+func real_brake_travel(commanded: float, decel: float) -> float:
+	var v := absf(commanded)
+	var direction := signf(commanded)
+	var travel := 0.0
+	var step := 0.005
+	while v > 0.005:
+		travel += absf(real_speed(direction * v)) * step
+		v -= decel * step
+	return travel
+
+## Enregistre la distance parcourue depuis le départ pour l'image courante.
+func update_travel(delta: float) -> void:
+	clock += delta
+	travel_total += real_speed(current_speed) * delta
+	travel_times.append(clock)
+	travel_values.append(travel_total)
+	while travel_times.size() > 1 and travel_times[0] < clock - 2.0:
+		travel_times.remove_at(0)
+		travel_values.remove_at(0)
+
+## Retourne la distance parcourue vers l'avant depuis age secondes.
+func travelled_since(age: float) -> float:
+	var t0 := clock - age
+	for i in range(travel_times.size() - 1, -1, -1):
+		if travel_times[i] <= t0:
+			return travel_total - travel_values[i]
+	if travel_values.is_empty():
+		return 0.0
+	return travel_total - travel_values[0]
+
+## Retourne la distance actuelle estimée à partir de la mesure filtrée, -1.0 si aucune.
+func estimate_distance(filtered: float) -> float:
+	if filtered < 0.0:
+		return -1.0
+	return filtered - travelled_since(clock - sample_clock + SENSOR_LATENCY)
+
 ## Retourne le BUMP_SCALING adapté à la distance d'arrêt donnée.
 func compute_bump_scaling(stop_distance: float) -> float:
 	if stop_distance <= DIST_THRESHOLD:
 		return 3.0
 	return 0.3 * pow(stop_distance, -1.47)
+
+## Ouvre le fichier CSV de log à côté de l'exécutable.
+func open_log() -> void:
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var path := OS.get_executable_path().get_base_dir().path_join("run_%s.csv" % stamp)
+	log_file = FileAccess.open(path, FileAccess.WRITE)
+	if log_file:
+		log_file.store_line("t,state,raw_dist,filt_dist,speed,target_speed,motor_pct,steer_deg,curve_timer,rejoin_timer,s0,s1,s2,s3,s4,est_dist,rtt_ms,proc_ms,PARAMS:STOP=%s;LAT=%s;REVLAT=%s;WIN=%s;MAXPCT=%s;OFFSET=%s;BRAKE=%s;BRAKEMAX=%s;HOLD=%s;REV=%s;FWD=%s/%s;REVCAL=%s/%s" % [STOP_DISTANCE, SENSOR_LATENCY, REVERSE_LATENCY, FILTER_WINDOW, MAX_MOTOR_PERCENT, ULTRASONIC_OFFSET, BRAKE_DECEL, BRAKE_MAX_DECEL, STOP_HOLD_TIME, REVERSE_DISTANCE, FWD_MPS_PER_PERCENT, FWD_DEADBAND_PERCENT, REV_MPS_PER_PERCENT, REV_DEADBAND_PERCENT])
+
+## Retourne l'âge en ms de la commande à laquelle correspond la dernière réponse du pont, -1 si inconnue.
+func command_age_ms() -> float:
+	var echo := float(fsm.data_received.get("echo", -1.0))
+	if echo < 0.0:
+		return -1.0
+	return Time.get_ticks_msec() - echo
+
+## Écrit une ligne de log pour l'image courante.
+func write_log(delta: float, target_speed: float, filtered: float, estimated: float, sensors: PackedByteArray) -> void:
+	log_time += delta
+	if log_file == null:
+		return
+	log_file.store_line("%.3f,%d,%.3f,%.3f,%.4f,%.4f,%d,%.1f,%.2f,%.2f,%d,%d,%d,%d,%d,%.3f,%.0f,%.1f" % [log_time, current_state, float(fsm.data_received["ultrasonic_distance"]), filtered, current_speed, target_speed, speed_to_motor_percent(current_speed), rad_to_deg(steering_angle), curve_timer, rejoin_timer, sensors[0], sensors[1], sensors[2], sensors[3], sensors[4], estimated, command_age_ms(), float(fsm.data_received.get("proc_ms", -1.0))])
+	log_frame += 1
+	if log_frame % 30 == 0:
+		log_file.flush()
 
 ## Retourne le pourcentage moteur qui donne la vitesse réelle demandée en m/s.
 func speed_to_motor_percent(speed: float) -> int:
@@ -273,6 +361,14 @@ func _ready() -> void:
 	END_DECEL_FACTOR = float(arguments["END_DECEL_FACTOR"])
 	AVOID_AMPLITUDE = float(arguments["AVOID_AMPLITUDE"])
 	SEARCH_STEER_DEG = float(arguments["SEARCH_STEER_DEG"])
+	ULTRASONIC_OFFSET = float(arguments.get("ULTRASONIC_OFFSET", "0.0"))
+	BRAKE_MAX_DECEL = float(arguments.get("BRAKE_MAX_DECEL", "0.29"))
+	BRAKE_DECEL = float(arguments.get("BRAKE_DECEL", "0.20"))
+	MAX_REVERSE_TRAVEL = float(arguments.get("MAX_REVERSE_TRAVEL", "0.25"))
+	FWD_MPS_PER_PERCENT = float(arguments.get("FWD_MPS_PER_PERCENT", "0.0076"))
+	FWD_DEADBAND_PERCENT = float(arguments.get("FWD_DEADBAND_PERCENT", "13.6"))
+	REV_MPS_PER_PERCENT = float(arguments.get("REV_MPS_PER_PERCENT", "0.0068"))
+	REV_DEADBAND_PERCENT = float(arguments.get("REV_DEADBAND_PERCENT", "12.9"))
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
 		BUMP_SCALING = compute_bump_scaling(STOP_DISTANCE)
@@ -285,11 +381,14 @@ func _ready() -> void:
 	MAX_SPEED = minf(sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION), MOTOR_MPS_PER_PERCENT * (MAX_MOTOR_PERCENT - MOTOR_DEADBAND_PERCENT))
 	
 	bump_table()
+	open_log()
 
 func _physics_process(delta: float) -> void:
 	var sensors: PackedByteArray = fsm.data_received["line_follower"]
 	var target_speed := clampf(SPEED_MPS, -MAX_SPEED, MAX_SPEED)
+	update_travel(delta)
 	var ultrasonic_distance = get_ultrasonic_distance()
+	var estimated_distance := estimate_distance(ultrasonic_distance)
 
 	if current_state == STATE_NORMAL:
 		if not all_lines_detected():
@@ -313,8 +412,11 @@ func _physics_process(delta: float) -> void:
 				$LineFollower.update_line_following(sensors, delta)
 			if sensors[0] != 0 or sensors[4] != 0 or (curve_timer > 0.0 and (sensors[1] != 0 or sensors[3] != 0)):
 				curve_timer = CURVE_SLOW_TIME
-			if target_speed > 0.0 and ultrasonic_distance >= 0.0 and ultrasonic_distance <= DETECTION_FACTOR * STOP_DISTANCE:
-				current_state = STATE_WALL_DETECTED
+			if target_speed > 0.0 and estimated_distance >= 0.0:
+				var room := estimated_distance - STOP_DISTANCE
+				var brake_dist := current_speed * current_speed / (2.0 * BRAKE_DECEL)
+				if room <= brake_dist + DETECTION_MARGIN:
+					current_state = STATE_WALL_DETECTED
 
 		STATE_WALL_DETECTED:
 			if line_detected():
@@ -322,16 +424,17 @@ func _physics_process(delta: float) -> void:
 			if ultrasonic_distance < 0.0 and not wall_braking:
 				current_state = STATE_NORMAL
 			else:
-				var stopping_room := maxf(ultrasonic_distance - STOP_DISTANCE - absf(current_speed) * SENSOR_LATENCY, 0.0)
-				if wall_braking or stopping_room <= 0.01:
+				var stopping_room := maxf(estimated_distance - STOP_DISTANCE, 0.0)
+				if wall_braking or stopping_room <= current_speed * current_speed / (2.0 * BRAKE_MAX_DECEL):
 					wall_braking = true
 					target_speed = 0.0
-					if absf(current_speed) < 0.01:
+					if absf(current_speed) < 0.01 and wait_until_stopped(delta):
 						wall_braking = false
 						reverse_odo = 0.0
+						reverse_start_distance = estimated_distance
 						current_state = STATE_REVERSE
 				else:
-					target_speed = minf(maxf(SPEED_MPS, 0.0), sqrt(2.0 * MAX_ACCELERATION * stopping_room))
+					target_speed = minf(maxf(SPEED_MPS, 0.0), sqrt(2.0 * BRAKE_DECEL * stopping_room))
 
 		STATE_AVOID:
 			target_speed = maxf(SPEED_MPS, 0.0)
@@ -355,21 +458,20 @@ func _physics_process(delta: float) -> void:
 				$LineFollower.update_line_following(sensors, delta, -1.0)
 			else:
 				steer(0.0, delta)
-			reverse_odo += absf(current_speed) * delta
-			var brake_dist: float = current_speed * current_speed / (2.0 * MAX_ACCELERATION)
+			reverse_odo += absf(real_speed(current_speed)) * delta
+			var brake_dist := real_brake_travel(current_speed, MAX_ACCELERATION)
 			var reverse_done: bool
-			if ultrasonic_distance >= 0.0:
-				reverse_done = ultrasonic_distance + absf(current_speed) * REVERSE_LATENCY + brake_dist >= STOP_DISTANCE + REVERSE_DISTANCE
+			var reverse_target := minf(REVERSE_DISTANCE, MAX_REVERSE_TRAVEL)
+			if estimated_distance >= 0.0 and reverse_start_distance >= 0.0:
+				reverse_done = estimated_distance - reverse_start_distance + brake_dist >= reverse_target
 			else:
-				reverse_done = reverse_odo + brake_dist >= REVERSE_DISTANCE
-			if reverse_odo + brake_dist >= REVERSE_ODO_LIMIT * REVERSE_DISTANCE:
-				reverse_done = true
+				reverse_done = reverse_odo + brake_dist >= reverse_target
 			if reverse_braking or reverse_done:
 				reverse_braking = true
 				target_speed = 0.0
 				if is_zero_approx(current_speed) and wait_until_stopped(delta):
 					reverse_braking = false
-					avoid_scale = STOP_DISTANCE + REVERSE_DISTANCE
+					avoid_scale = estimated_distance if estimated_distance >= 0.0 else STOP_DISTANCE + REVERSE_DISTANCE
 					if PRESET == "fast":
 						start_adaptive_avoid()
 						current_state = STATE_AVOID_ADAPTIVE
@@ -451,6 +553,8 @@ func _physics_process(delta: float) -> void:
 	var accel_limit := MAX_ACCELERATION
 	if current_state == STATE_END:
 		accel_limit *= END_DECEL_FACTOR
+	elif current_state == STATE_WALL_DETECTED and target_speed < current_speed:
+		accel_limit = maxf(accel_limit, BRAKE_MAX_DECEL)
 	current_speed = move_toward(current_speed, target_speed, accel_limit * delta)
 
 	for wheel in _wheels:
@@ -459,6 +563,9 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(fsm):
 		fsm.data_to_send["wheel_speed"] = speed_to_motor_percent(current_speed)
 		fsm.data_to_send["steering_deg"] = rad_to_deg(steering_angle)
+		fsm.data_to_send["t"] = Time.get_ticks_msec()
+
+	write_log(delta, target_speed, ultrasonic_distance, estimated_distance, sensors)
 
 
 	var turn_rate := current_speed * tan(steering_angle) / WHEELBASE
