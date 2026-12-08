@@ -1,4 +1,5 @@
 import csv
+import math
 import statistics
 import sys
 import time
@@ -26,6 +27,7 @@ def setup():
     picar.setup()
     motors = back_wheels.Back_Wheels(db="config")
     steering = front_wheels.Front_Wheels(db="config")
+    steering.turning_max = 180
     motors.ready()
     steering.ready()
     steering.turn(STEERING_STRAIGHT)
@@ -205,13 +207,68 @@ def test_brake(first_percent, second_percent):
     print("==============================")
 
 
+def test_circle(angle, percent):
+    """Fait tourner le robot en rond avec un braquage fixe jusqu'à Ctrl+C (30 s au plus)."""
+    picar.setup()
+    motors = back_wheels.Back_Wheels(db="config")
+    steering = front_wheels.Front_Wheels(db="config")
+    steering.turning_max = 180
+    motors.ready()
+    steering.ready()
+    steering.turn(STEERING_STRAIGHT + angle)
+    print(f"Braquage {angle}° (servo {STEERING_STRAIGHT + angle}), moteur {percent}%. Ctrl+C pour arrêter.")
+    start = time.perf_counter()
+    try:
+        drive(motors, percent)
+        while time.perf_counter() - start < 30.0:
+            time.sleep(0.5)
+            print(f"t={time.perf_counter() - start:5.1f} s")
+    except KeyboardInterrupt:
+        pass
+    finally:
+        motors.stop()
+        steering.turn(STEERING_STRAIGHT)
+    print("Mesurer le diamètre du cercle tracé (bord extérieur des roues arrière).")
+
+
+def test_circle(angle, percent):
+    """Roule avec un braquage fixe jusqu'à Ctrl+C pour mesurer le rayon de virage réel."""
+    picar.setup()
+    motors = back_wheels.Back_Wheels(db="config")
+    steering = front_wheels.Front_Wheels(db="config")
+    steering.turning_max = 180
+    motors.ready()
+    steering.ready()
+    steering.turn(STEERING_STRAIGHT + angle)
+    wheelbase = 0.15
+    model_radius = wheelbase / math.tan(math.radians(abs(angle))) if angle != 0 else float("inf")
+    print(f"Braquage commandé : {angle}°  vitesse : {percent}%")
+    print(f"Rayon prévu par le modèle : {model_radius * 100:.1f} cm (diamètre {model_radius * 200:.1f} cm)")
+    print("Faites Ctrl+C quand le robot a fait un DEMI-TOUR (il regarde dans le sens opposé).")
+    time.sleep(1.0)
+    start = time.perf_counter()
+    try:
+        drive(motors, percent)
+        while time.perf_counter() - start < 30.0:
+            time.sleep(0.1)
+            print(f"t={time.perf_counter() - start:5.1f} s")
+    except KeyboardInterrupt:
+        pass
+    finally:
+        motors.stop()
+        steering.turn(STEERING_STRAIGHT)
+    print("Mesurez l'écart entre la position de départ et la position d'arrivée du centre du robot : c'est le diamètre.")
+
+
 def usage():
     """Affiche les commandes disponibles."""
     print("Usage :")
     print("  python3 motor_test.py vitesse <pourcent>        avance 2,5 s face au mur")
     print("  python3 motor_test.py recul <pourcent>          recule 2 s (dégager 60 cm derrière)")
     print("  python3 motor_test.py frein <pourcent1> <pourcent2>   pourcent1 pendant 1,5 s puis pourcent2")
+    print("  python3 motor_test.py cercle <angle> <pourcent>   braquage fixe jusqu'à Ctrl+C (demi-tour)")
     print("  python3 motor_test.py freinrecul <pourcent1> <pourcent2>   idem en marche arrière (dégager 60 cm derrière)")
+    print("  python3 motor_test.py cercle <angle> [pourcent]   tourne en rond avec un braquage fixe (défaut 30 %)")
 
 
 if __name__ == "__main__":
@@ -226,6 +283,10 @@ if __name__ == "__main__":
                 test_speed(-int(sys.argv[2]), 2.0)
             case "frein":
                 test_brake(int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 0)
+            case "cercle":
+                test_circle(int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 30)
+            case "cercle":
+                test_circle(int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 25)
             case "freinrecul":
                 test_brake(-int(sys.argv[2]), -int(sys.argv[3]) if len(sys.argv) > 3 else 0)
             case _:

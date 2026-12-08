@@ -48,6 +48,8 @@ var AVOID_AMPLITUDE := 0.8
 var SEARCH_STEER_DEG := 15.0
 
 var MAX_BUMP_SLOPE := 0.7986
+var MAX_DBUMP := 0.7983516030491412
+var CURVE_LEN_SCALING := 1.0
 const DETECTION_MARGIN := 0.03
 
 var STATE_NORMAL := 0
@@ -62,6 +64,8 @@ var STATE_AVOID_ADAPTIVE := 8
 var STATE_PASS := 9
 var STATE_GET_BACK_ADAPTIVE := 10
 var STATE_SEARCH_LINE := 11
+var STATE_AVOID_S := 12
+var STATE_GET_BACK_S := 13
 var current_state := STATE_START
 
 var current_speed: float = 0.0
@@ -222,6 +226,23 @@ func curve_to_x(l: float) -> float:
 	var t := inverse_lerp(bump_len[i - 1], bump_len[i], l)
 	return lerpf(bump_x[i - 1], bump_x[i], t)
 
+## Retourne la dérivée exacte de bump(x).
+func dbump(x: float) -> float:
+	if absf(x) >= 1.0:
+		return 0.0
+	return ((-2.0 * x) / ((1.0 - x * x) ** 2)) * bump(x)
+
+## Braque selon la dérivée de bump au point x, avec une hauteur relative height (S du mode fast).
+func curve_steer_s(x: float, delta: float, invert: bool, height: float) -> void:
+	var angle := height * dbump(x) / MAX_DBUMP * MAX_STEER_RAD
+	if invert:
+		angle = -angle
+	steer(clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD), delta)
+
+## Retourne la longueur réelle en m d'un S du mode fast.
+func s_length() -> float:
+	return 2.0 * BUMP_START * maxf(STOP_DISTANCE, DIST_THRESHOLD) / (BUMP_START * CURVE_LEN_SCALING)
+
 func curve_steer(x: float, epsilon: float, delta: float, invert: bool, scaling: float, max_steer: float) -> float:
 	var derivative = scaling * (bump(x+epsilon) - bump(x)) / epsilon
 	var angle = derivative / MAX_BUMP_SLOPE * max_steer
@@ -238,6 +259,8 @@ func start_adaptive_avoid() -> void:
 	adaptive_bump_scaling = AVOID_AMPLITUDE
 	adaptive_scale = sqrt(target_offset / (AVOID_GAIN * adaptive_bump_scaling))
 	var avoid_length := AVOID_LENGTH_RATIO * adaptive_scale
+	if PRESET == "fast" or PRESET == "slow":
+		avoid_length = s_length()
 	var gap := avoid_scale - AVOID_MARGIN - avoid_length
 	pass_length = maxf(gap + 2.0 * OBSTACLE_HALF_WIDTH + CAR_LENGTH + AVOID_MARGIN, 0.0)
 	print("S adaptatif : distance=%.3f taille=%.3f longueur=%.3f passe=%.3f ecart=%.3f" % [avoid_scale, adaptive_scale, avoid_length, pass_length, target_offset])
@@ -373,6 +396,7 @@ func _ready() -> void:
 	BRAKE_DECEL = float(arguments.get("BRAKE_DECEL", "0.20"))
 	MAX_REVERSE_TRAVEL = float(arguments.get("MAX_REVERSE_TRAVEL", "0.25"))
 	END_LINE_SENSORS = int(arguments.get("END_LINE_SENSORS", "4"))
+	CURVE_LEN_SCALING = float(arguments.get("CURVE_LEN_SCALING", "1.0"))
 	FWD_MPS_PER_PERCENT = float(arguments.get("FWD_MPS_PER_PERCENT", "0.0076"))
 	FWD_DEADBAND_PERCENT = float(arguments.get("FWD_DEADBAND_PERCENT", "13.6"))
 	REV_MPS_PER_PERCENT = float(arguments.get("REV_MPS_PER_PERCENT", "0.0068"))
@@ -480,9 +504,10 @@ func _physics_process(delta: float) -> void:
 				if is_zero_approx(current_speed) and wait_until_stopped(delta):
 					reverse_braking = false
 					avoid_scale = estimated_distance if estimated_distance >= 0.0 else STOP_DISTANCE + REVERSE_DISTANCE
-					if PRESET == "fast":
+					if PRESET == "fast" or PRESET == "slow":
 						start_adaptive_avoid()
-						current_state = STATE_AVOID_ADAPTIVE
+						distance_curve = -BUMP_START
+						current_state = STATE_AVOID_S
 					else:
 						current_state = STATE_AVOID
 			else:
@@ -516,9 +541,37 @@ func _physics_process(delta: float) -> void:
 		STATE_PASS:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			steer(0.0, delta)
-			pass_odo += absf(current_speed) * delta
+			if PRESET == "fast" or PRESET == "slow":
+				pass_odo += absf(real_speed(current_speed)) * delta
+			else:
+				pass_odo += absf(current_speed) * delta
 			if pass_odo >= pass_length:
-				current_state = STATE_GET_BACK_ADAPTIVE
+				if PRESET == "fast" or PRESET == "slow":
+					distance_curve = -BUMP_START
+					current_state = STATE_GET_BACK_S
+				else:
+					current_state = STATE_GET_BACK_ADAPTIVE
+
+		STATE_AVOID_S:
+			target_speed = maxf(SPEED_MPS, 0.0)
+			distance_curve += absf(real_speed(current_speed)) * delta * 2.0 * BUMP_START / s_length()
+			curve_steer_s(distance_curve, delta, false, BUMP_SCALING)
+			if distance_curve >= BUMP_START:
+				pass_odo = 0.0
+				rejoin_timer = REJOIN_TIME
+				current_state = STATE_PASS
+
+		STATE_GET_BACK_S:
+			target_speed = maxf(SPEED_MPS, 0.0)
+			distance_curve += absf(real_speed(current_speed)) * delta * 2.0 * BUMP_START / s_length()
+			curve_steer_s(distance_curve, delta, true, BUMP_SCALING)
+			if line_detected():
+				current_state = STATE_NORMAL
+				steer(0, delta)
+				distance_curve = -BUMP_START
+			elif distance_curve >= BUMP_START:
+				current_state = STATE_SEARCH_LINE
+				distance_curve = -BUMP_START
 
 		STATE_GET_BACK_ADAPTIVE:
 			target_speed = maxf(SPEED_MPS, 0.0)
