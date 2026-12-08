@@ -411,7 +411,7 @@ func _ready() -> void:
 	MAX_STEER_RAD = deg_to_rad(MAX_STEER_DEG)
 	AVOID_MAX_STEER_RAD = deg_to_rad(AVOID_MAX_STEER_DEG)
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
-	MAX_SPEED = minf(sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION), MOTOR_MPS_PER_PERCENT * (MAX_MOTOR_PERCENT - MOTOR_DEADBAND_PERCENT))
+	MAX_SPEED = MOTOR_MPS_PER_PERCENT * (MAX_MOTOR_PERCENT - MOTOR_DEADBAND_PERCENT)
 	
 	bump_table()
 	open_log()
@@ -449,7 +449,7 @@ func _physics_process(delta: float) -> void:
 		STATE_NORMAL:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
-			if sensors[0] != 0 or sensors[4] != 0 or (curve_timer > 0.0 and (sensors[1] != 0 or sensors[3] != 0)):
+			if left_start_line and (sensors[0] != 0 or sensors[4] != 0 or (curve_timer > 0.0 and (sensors[1] != 0 or sensors[3] != 0))):
 				curve_timer = CURVE_SLOW_TIME
 			if target_speed > 0.0 and estimated_distance >= 0.0:
 				var room := estimated_distance - STOP_DISTANCE
