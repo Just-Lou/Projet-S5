@@ -23,6 +23,11 @@ def preset_normal():
         f.write("--CURVE_SPEED_FACTOR=1.0\n")
         f.write("--CURVE_SLOW_TIME=1\n")
         f.write("--S_RETURN_LEAD=0.25\n")
+        f.write("--LINE_FOLLOWER_KP=0.25\n")
+        f.write("--LINE_FOLLOWER_KI=0.1\n")
+        f.write("--LINE_FOLLOWER_KD=0.002\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
     print("Normal preset parameters written to parameters.txt")
 
 
@@ -48,6 +53,11 @@ def preset_safe():
         f.write("--CURVE_SPEED_FACTOR=1.0\n")
         f.write("--CURVE_SLOW_TIME=1\n")
         f.write("--S_RETURN_LEAD=0.25\n")
+        f.write("--LINE_FOLLOWER_KP=0.25\n")
+        f.write("--LINE_FOLLOWER_KI=0.1\n")
+        f.write("--LINE_FOLLOWER_KD=0.002\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
     print("Safe preset parameters written to parameters.txt")
 
 
@@ -73,6 +83,11 @@ def preset_fast():
         f.write("--CURVE_SPEED_FACTOR=0.45\n")
         f.write("--CURVE_SLOW_TIME=2\n")
         f.write("--S_RETURN_LEAD=0.25\n")
+        f.write("--LINE_FOLLOWER_KP=0.25\n")
+        f.write("--LINE_FOLLOWER_KI=0.1\n")
+        f.write("--LINE_FOLLOWER_KD=0.002\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
     print("Fast preset parameters written to parameters.txt")
 
 def preset_slow():
@@ -97,6 +112,11 @@ def preset_slow():
         f.write("--CURVE_SPEED_FACTOR=0.45\n")
         f.write("--CURVE_SLOW_TIME=2\n")
         f.write("--S_RETURN_LEAD=0.25\n")
+        f.write("--LINE_FOLLOWER_KP=0.25\n")
+        f.write("--LINE_FOLLOWER_KI=0.1\n")
+        f.write("--LINE_FOLLOWER_KD=0.002\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
     print("Slow preset parameters written to parameters.txt")
 
 def execute():

@@ -77,6 +77,11 @@ var current_state := STATE_START
 # ============ Others ============
 var END_DECEL_FACTOR := 1.0
 var SEARCH_STEER_DEG := 15.0
+var LINE_FOLLOWER_KP := 0.25
+var LINE_FOLLOWER_KI := 0.08
+var LINE_FOLLOWER_KD := 0.003
+var LINE_FOLLOWER_OUTER_WEIGHT := 1.5
+var LINE_FOLLOWER_INNER_WEIGHT := 0.5
 var speed_ratio := 1.0
 var ratio_odo := PackedFloat64Array()
 var ratio_values := PackedFloat64Array()
@@ -403,6 +408,11 @@ func _ready() -> void:
 	CURVE_SPEED_FACTOR = float(arguments["CURVE_SPEED_FACTOR"])
 	CURVE_SLOW_TIME = float(arguments["CURVE_SLOW_TIME"])
 	S_RETURN_LEAD = float(arguments.get("S_RETURN_LEAD", "0.25"))
+	LINE_FOLLOWER_KP = float(arguments.get("LINE_FOLLOWER_KP", "0.25"))
+	LINE_FOLLOWER_KI = float(arguments.get("LINE_FOLLOWER_KI", "0.1"))
+	LINE_FOLLOWER_KD = float(arguments.get("LINE_FOLLOWER_KD", "0.002"))
+	LINE_FOLLOWER_OUTER_WEIGHT = float(arguments.get("LINE_FOLLOWER_OUTER_WEIGHT", "2.5"))
+	LINE_FOLLOWER_INNER_WEIGHT = float(arguments.get("LINE_FOLLOWER_INNER_WEIGHT", "0.5"))
 	
 	MAX_ACCELERATION = 0.733689396 * ACCEL_FACTOR
 	MAX_SPEED = MOTOR_MPS_PER_PERCENT * (MAX_MOTOR_PERCENT - MOTOR_DEADBAND_PERCENT)
