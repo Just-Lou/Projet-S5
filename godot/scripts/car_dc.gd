@@ -50,6 +50,7 @@ var SEARCH_STEER_DEG := 15.0
 var MAX_BUMP_SLOPE := 0.7986
 var MAX_DBUMP := 0.7983516030491412
 var CURVE_LEN_SCALING := 1.0
+var run_start := -1.0
 const DETECTION_MARGIN := 0.03
 
 var STATE_NORMAL := 0
@@ -427,12 +428,18 @@ func _physics_process(delta: float) -> void:
 			left_start_line = true
 		elif left_start_line:
 			current_state = STATE_END
+			var run_time := clock - run_start
+			print("DUREE DU PARCOURS : %.2f s" % run_time)
+			if log_file:
+				log_file.store_line("# DUREE_PARCOURS=%.2f" % run_time)
+				log_file.flush()
 
 	match current_state:
 		STATE_START:
 			target_speed = 0.0
 			if all_lines_detected():
 				left_start_line = false
+				run_start = clock
 				current_state = STATE_NORMAL
 
 		STATE_END:
