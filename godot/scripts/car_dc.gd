@@ -59,6 +59,7 @@ var cal_total := 0.0
 var cal_values := PackedFloat64Array()
 const RAW_DELAY := 0.22
 var ratio_candidate := -1.0
+var S_RETURN_LEAD := 0.25
 var run_start := -1.0
 const DETECTION_MARGIN := 0.03
 
@@ -277,7 +278,7 @@ func start_adaptive_avoid() -> void:
 	if PRESET == "fast" or PRESET == "slow":
 		avoid_length = S_ADVANCE_RATIO * s_length()
 	var gap := avoid_scale - avoid_length
-	pass_length = maxf(gap + 2.0 * OBSTACLE_HALF_WIDTH + CAR_LENGTH + AVOID_MARGIN, 0.0)
+	pass_length = maxf(gap - S_RETURN_LEAD * avoid_length + 2.0 * OBSTACLE_HALF_WIDTH + CAR_LENGTH + AVOID_MARGIN, 0.0)
 	print("S adaptatif : distance=%.3f taille=%.3f longueur=%.3f passe=%.3f ecart=%.3f" % [avoid_scale, adaptive_scale, avoid_length, pass_length, target_offset])
 	distance_x = -BUMP_START
 	distance_curve = 0.0
@@ -462,6 +463,7 @@ func _ready() -> void:
 	CURVE_LEN_SCALING = float(arguments.get("CURVE_LEN_SCALING", "1.0"))
 	S_LENGTH = float(arguments.get("S_LENGTH", "0.68"))
 	S_ADVANCE_RATIO = float(arguments.get("S_ADVANCE_RATIO", "0.61"))
+	S_RETURN_LEAD = float(arguments.get("S_RETURN_LEAD", "0.25"))
 	FWD_MPS_PER_PERCENT = float(arguments.get("FWD_MPS_PER_PERCENT", "0.0076"))
 	FWD_DEADBAND_PERCENT = float(arguments.get("FWD_DEADBAND_PERCENT", "13.6"))
 	REV_MPS_PER_PERCENT = float(arguments.get("REV_MPS_PER_PERCENT", "0.0068"))
