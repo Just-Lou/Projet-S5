@@ -93,6 +93,7 @@ def preset_fast():
         f.write("--DISTANCE_THRESHOLD=0.3\n")
         f.write("--REVERSE_DISTANCE=0.15\n")
         f.write("--MAX_REVERSE_TRAVEL=0.25\n")
+        f.write("--END_LINE_SENSORS=4\n")
         f.write("--BUMP_SCALING=1.0\n")
         f.write("--AUTO_BUMP_SCALING=false\n")
         f.write("--SENSOR_OFFSET=0\n")

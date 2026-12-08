@@ -93,6 +93,8 @@ var ULTRASONIC_OFFSET := 0.0
 var BRAKE_MAX_DECEL := 0.29
 var BRAKE_DECEL := 0.20
 var MAX_REVERSE_TRAVEL := 0.25
+var END_LINE_SENSORS := 4
+var end_line_frames := 0
 var FWD_MPS_PER_PERCENT := 0.0076
 var FWD_DEADBAND_PERCENT := 13.6
 var REV_MPS_PER_PERCENT := 0.0068
@@ -151,12 +153,17 @@ func line_detected() -> bool:
 			return true
 	return false
 
-## Indique si tous les capteurs de ligne voient la ligne.
+## Indique si au moins END_LINE_SENSORS capteurs voient la ligne depuis 2 images consécutives.
 func all_lines_detected() -> bool:
+	var count := 0
 	for sensor_value in fsm.data_received["line_follower"]:
-		if sensor_value == 0:
-			return false
-	return true
+		if sensor_value != 0:
+			count += 1
+	if count >= END_LINE_SENSORS:
+		end_line_frames += 1
+	else:
+		end_line_frames = 0
+	return end_line_frames >= 2
 
 ## Retourne la distance ultrason filtrée sur les FILTER_WINDOW dernières mesures valides, -1.0 si aucune.
 func get_ultrasonic_distance() -> float:
@@ -365,6 +372,7 @@ func _ready() -> void:
 	BRAKE_MAX_DECEL = float(arguments.get("BRAKE_MAX_DECEL", "0.29"))
 	BRAKE_DECEL = float(arguments.get("BRAKE_DECEL", "0.20"))
 	MAX_REVERSE_TRAVEL = float(arguments.get("MAX_REVERSE_TRAVEL", "0.25"))
+	END_LINE_SENSORS = int(arguments.get("END_LINE_SENSORS", "4"))
 	FWD_MPS_PER_PERCENT = float(arguments.get("FWD_MPS_PER_PERCENT", "0.0076"))
 	FWD_DEADBAND_PERCENT = float(arguments.get("FWD_DEADBAND_PERCENT", "13.6"))
 	REV_MPS_PER_PERCENT = float(arguments.get("REV_MPS_PER_PERCENT", "0.0068"))
