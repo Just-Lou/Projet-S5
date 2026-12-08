@@ -107,6 +107,7 @@ var pass_odo := 0.0
 var pass_length := 0.0
 var rejoin_timer := 0.0
 var curve_timer := 0.0
+const MIN_LONG_ACCEL := 0.1
 var log_file: FileAccess
 var log_time := 0.0
 var log_frame := 0
@@ -524,8 +525,7 @@ func _physics_process(delta: float) -> void:
 			steer(0.0, delta)
 
 		STATE_NORMAL:
-			if line_detected():
-				$LineFollower.update_line_following(sensors, delta)
+			$LineFollower.update_line_following(sensors, delta)
 			if left_start_line and (sensors[0] != 0 or sensors[4] != 0):
 				curve_timer = CURVE_SLOW_TIME
 			if target_speed > 0.0 and estimated_distance >= 0.0:
@@ -537,8 +537,7 @@ func _physics_process(delta: float) -> void:
 						speed_ratio = ratio_candidate
 
 		STATE_WALL_DETECTED:
-			if line_detected():
-				$LineFollower.update_line_following(sensors, delta)
+			$LineFollower.update_line_following(sensors, delta)
 			if ultrasonic_distance < 0.0 and not wall_braking:
 				current_state = STATE_NORMAL
 			else:
@@ -700,7 +699,9 @@ func _physics_process(delta: float) -> void:
 			rejoin_timer -= delta
 	target_speed = clampf(target_speed, -MAX_SPEED, MAX_SPEED)
 	target_speed = clampf(target_speed, -max_turn_speed(), max_turn_speed())
-	var accel_limit := MAX_ACCELERATION
+	# Budget d'accélération partagé (bille) : en virage, l'accélération latérale réduit celle disponible pour freiner/accélérer.
+	var lateral_accel := current_speed * current_speed * absf(tan(steering_angle)) / WHEELBASE
+	var accel_limit := maxf(sqrt(maxf(MAX_ACCELERATION * MAX_ACCELERATION - lateral_accel * lateral_accel, 0.0)), MIN_LONG_ACCEL)
 	if current_state == STATE_END:
 		accel_limit *= END_DECEL_FACTOR
 	elif current_state == STATE_WALL_DETECTED and target_speed < current_speed:
