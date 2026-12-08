@@ -50,6 +50,15 @@ var SEARCH_STEER_DEG := 15.0
 var MAX_BUMP_SLOPE := 0.7986
 var MAX_DBUMP := 0.7983516030491412
 var CURVE_LEN_SCALING := 1.0
+var S_LENGTH := 0.68
+var S_ADVANCE_RATIO := 0.61
+var speed_ratio := 1.0
+var ratio_odo := PackedFloat64Array()
+var ratio_values := PackedFloat64Array()
+var cal_total := 0.0
+var cal_values := PackedFloat64Array()
+const RAW_DELAY := 0.22
+var ratio_candidate := -1.0
 var run_start := -1.0
 const DETECTION_MARGIN := 0.03
 
@@ -84,6 +93,7 @@ var stop_timer := 0.0
 var left_start_line := false
 var buffer: Array[float]
 var last_raw_distance := -1.0
+var last_ultrasonic_seq := -1
 var avoid_scale := 0.0
 var adaptive_scale := 0.2
 var adaptive_bump_scaling := 1.0
@@ -173,9 +183,13 @@ func all_lines_detected() -> bool:
 ## Retourne la distance ultrason filtrée sur les FILTER_WINDOW dernières mesures valides, -1.0 si aucune.
 func get_ultrasonic_distance() -> float:
 	var new_data = fsm.data_received["ultrasonic_distance"]
-	if new_data >= 0.0 and new_data != last_raw_distance:
+	var seq := int(fsm.data_received.get("us_seq", -1))
+	var is_new: bool = seq != last_ultrasonic_seq if seq >= 0 else new_data != last_raw_distance
+	if new_data >= 0.0 and is_new:
 		last_raw_distance = new_data
+		last_ultrasonic_seq = seq
 		buffer.append(new_data - ULTRASONIC_OFFSET)
+		record_speed_sample(new_data)
 		sample_clock = clock
 		if buffer.size() > FILTER_WINDOW:
 			buffer.pop_front()
@@ -240,9 +254,9 @@ func curve_steer_s(x: float, delta: float, invert: bool, height: float) -> void:
 		angle = -angle
 	steer(clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD), delta)
 
-## Retourne la longueur réelle en m d'un S du mode fast.
+## Retourne la longueur nominale en m d'un S (calibrée sur le robot).
 func s_length() -> float:
-	return 2.0 * BUMP_START * maxf(STOP_DISTANCE, DIST_THRESHOLD) / (BUMP_START * CURVE_LEN_SCALING)
+	return S_LENGTH
 
 func curve_steer(x: float, epsilon: float, delta: float, invert: bool, scaling: float, max_steer: float) -> float:
 	var derivative = scaling * (bump(x+epsilon) - bump(x)) / epsilon
@@ -261,8 +275,8 @@ func start_adaptive_avoid() -> void:
 	adaptive_scale = sqrt(target_offset / (AVOID_GAIN * adaptive_bump_scaling))
 	var avoid_length := AVOID_LENGTH_RATIO * adaptive_scale
 	if PRESET == "fast" or PRESET == "slow":
-		avoid_length = s_length()
-	var gap := avoid_scale - AVOID_MARGIN - avoid_length
+		avoid_length = S_ADVANCE_RATIO * s_length()
+	var gap := avoid_scale - avoid_length
 	pass_length = maxf(gap + 2.0 * OBSTACLE_HALF_WIDTH + CAR_LENGTH + AVOID_MARGIN, 0.0)
 	print("S adaptatif : distance=%.3f taille=%.3f longueur=%.3f passe=%.3f ecart=%.3f" % [avoid_scale, adaptive_scale, avoid_length, pass_length, target_offset])
 	distance_x = -BUMP_START
@@ -272,10 +286,55 @@ func start_adaptive_avoid() -> void:
 
 ## Retourne la vitesse réelle en m/s produite par une vitesse commandée, selon la calibration mesurée de chaque sens.
 func real_speed(commanded: float) -> float:
+	return calibrated_speed(commanded) * speed_ratio
+
+## Retourne la vitesse réelle selon la calibration mesurée, sans le facteur de batterie.
+func calibrated_speed(commanded: float) -> float:
 	var percent := absf(speed_to_motor_percent(commanded))
 	if commanded >= 0.0:
 		return maxf(percent - FWD_DEADBAND_PERCENT, 0.0) * FWD_MPS_PER_PERCENT
 	return -maxf(percent - REV_DEADBAND_PERCENT, 0.0) * REV_MPS_PER_PERCENT
+
+## Retourne la distance calibrée (sans facteur de batterie) parcourue jusqu'à age secondes avant maintenant.
+func calibrated_odometry_at(age: float) -> float:
+	var t0 := clock - age
+	for i in range(travel_times.size() - 1, -1, -1):
+		if travel_times[i] <= t0:
+			return cal_values[i]
+	if cal_values.is_empty():
+		return 0.0
+	return cal_values[0]
+
+## Compare la distance ultrason à l'odométrie calibrée (décalée du retard du capteur) ; speed_ratio n'est retenu que pendant une approche d'obstacle confirmée.
+func record_speed_sample(distance: float) -> void:
+	var usable := (current_state == STATE_NORMAL or current_state == STATE_WALL_DETECTED or current_state == STATE_REVERSE) \
+		and absf(steering_angle) < deg_to_rad(15.0) and distance < 1.2
+	if not usable:
+		ratio_odo.clear()
+		ratio_values.clear()
+		ratio_candidate = -1.0
+		return
+	ratio_odo.append(calibrated_odometry_at(RAW_DELAY))
+	ratio_values.append(distance)
+	var n := ratio_odo.size()
+	if n < 10 or absf(ratio_odo[n - 1] - ratio_odo[0]) < 0.10:
+		return
+	var mean_o := 0.0
+	var mean_d := 0.0
+	for i in range(n):
+		mean_o += ratio_odo[i]
+		mean_d += ratio_values[i]
+	mean_o /= n
+	mean_d /= n
+	var num := 0.0
+	var den := 0.0
+	for i in range(n):
+		num += (ratio_odo[i] - mean_o) * (ratio_values[i] - mean_d)
+		den += (ratio_odo[i] - mean_o) * (ratio_odo[i] - mean_o)
+	if den > 0.0:
+		ratio_candidate = clampf(-num / den, 0.7, 1.2)
+		if current_state != STATE_NORMAL:
+			speed_ratio = ratio_candidate
 
 ## Retourne la distance réelle parcourue pendant un freinage de la vitesse commandée jusqu'à 0 à la décélération donnée.
 func real_brake_travel(commanded: float, decel: float) -> float:
@@ -292,11 +351,14 @@ func real_brake_travel(commanded: float, decel: float) -> float:
 func update_travel(delta: float) -> void:
 	clock += delta
 	travel_total += real_speed(current_speed) * delta
+	cal_total += calibrated_speed(current_speed) * delta
 	travel_times.append(clock)
 	travel_values.append(travel_total)
+	cal_values.append(cal_total)
 	while travel_times.size() > 1 and travel_times[0] < clock - 2.0:
 		travel_times.remove_at(0)
 		travel_values.remove_at(0)
+		cal_values.remove_at(0)
 
 ## Retourne la distance parcourue vers l'avant depuis age secondes.
 func travelled_since(age: float) -> float:
@@ -326,7 +388,7 @@ func open_log() -> void:
 	var path := OS.get_executable_path().get_base_dir().path_join("run_%s.csv" % stamp)
 	log_file = FileAccess.open(path, FileAccess.WRITE)
 	if log_file:
-		log_file.store_line("t,state,raw_dist,filt_dist,speed,target_speed,motor_pct,steer_deg,curve_timer,rejoin_timer,s0,s1,s2,s3,s4,est_dist,rtt_ms,proc_ms,PARAMS:STOP=%s;LAT=%s;REVLAT=%s;WIN=%s;MAXPCT=%s;OFFSET=%s;BRAKE=%s;BRAKEMAX=%s;HOLD=%s;REV=%s;FWD=%s/%s;REVCAL=%s/%s" % [STOP_DISTANCE, SENSOR_LATENCY, REVERSE_LATENCY, FILTER_WINDOW, MAX_MOTOR_PERCENT, ULTRASONIC_OFFSET, BRAKE_DECEL, BRAKE_MAX_DECEL, STOP_HOLD_TIME, REVERSE_DISTANCE, FWD_MPS_PER_PERCENT, FWD_DEADBAND_PERCENT, REV_MPS_PER_PERCENT, REV_DEADBAND_PERCENT])
+		log_file.store_line("t,state,raw_dist,filt_dist,speed,target_speed,motor_pct,steer_deg,curve_timer,rejoin_timer,s0,s1,s2,s3,s4,est_dist,rtt_ms,proc_ms,speed_ratio,PARAMS:STOP=%s;LAT=%s;REVLAT=%s;WIN=%s;MAXPCT=%s;OFFSET=%s;BRAKE=%s;BRAKEMAX=%s;HOLD=%s;REV=%s;FWD=%s/%s;REVCAL=%s/%s" % [STOP_DISTANCE, SENSOR_LATENCY, REVERSE_LATENCY, FILTER_WINDOW, MAX_MOTOR_PERCENT, ULTRASONIC_OFFSET, BRAKE_DECEL, BRAKE_MAX_DECEL, STOP_HOLD_TIME, REVERSE_DISTANCE, FWD_MPS_PER_PERCENT, FWD_DEADBAND_PERCENT, REV_MPS_PER_PERCENT, REV_DEADBAND_PERCENT])
 
 ## Retourne l'âge en ms de la commande à laquelle correspond la dernière réponse du pont, -1 si inconnue.
 func command_age_ms() -> float:
@@ -340,7 +402,7 @@ func write_log(delta: float, target_speed: float, filtered: float, estimated: fl
 	log_time += delta
 	if log_file == null:
 		return
-	log_file.store_line("%.3f,%d,%.3f,%.3f,%.4f,%.4f,%d,%.1f,%.2f,%.2f,%d,%d,%d,%d,%d,%.3f,%.0f,%.1f" % [log_time, current_state, float(fsm.data_received["ultrasonic_distance"]), filtered, current_speed, target_speed, speed_to_motor_percent(current_speed), rad_to_deg(steering_angle), curve_timer, rejoin_timer, sensors[0], sensors[1], sensors[2], sensors[3], sensors[4], estimated, command_age_ms(), float(fsm.data_received.get("proc_ms", -1.0))])
+	log_file.store_line("%.3f,%d,%.3f,%.3f,%.4f,%.4f,%d,%.1f,%.2f,%.2f,%d,%d,%d,%d,%d,%.3f,%.0f,%.1f,%.3f" % [log_time, current_state, float(fsm.data_received["ultrasonic_distance"]), filtered, current_speed, target_speed, speed_to_motor_percent(current_speed), rad_to_deg(steering_angle), curve_timer, rejoin_timer, sensors[0], sensors[1], sensors[2], sensors[3], sensors[4], estimated, command_age_ms(), float(fsm.data_received.get("proc_ms", -1.0)), speed_ratio])
 	log_frame += 1
 	if log_frame % 30 == 0:
 		log_file.flush()
@@ -398,6 +460,8 @@ func _ready() -> void:
 	MAX_REVERSE_TRAVEL = float(arguments.get("MAX_REVERSE_TRAVEL", "0.25"))
 	END_LINE_SENSORS = int(arguments.get("END_LINE_SENSORS", "4"))
 	CURVE_LEN_SCALING = float(arguments.get("CURVE_LEN_SCALING", "1.0"))
+	S_LENGTH = float(arguments.get("S_LENGTH", "0.68"))
+	S_ADVANCE_RATIO = float(arguments.get("S_ADVANCE_RATIO", "0.61"))
 	FWD_MPS_PER_PERCENT = float(arguments.get("FWD_MPS_PER_PERCENT", "0.0076"))
 	FWD_DEADBAND_PERCENT = float(arguments.get("FWD_DEADBAND_PERCENT", "13.6"))
 	REV_MPS_PER_PERCENT = float(arguments.get("REV_MPS_PER_PERCENT", "0.0068"))
@@ -449,13 +513,15 @@ func _physics_process(delta: float) -> void:
 		STATE_NORMAL:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta)
-			if left_start_line and (sensors[0] != 0 or sensors[4] != 0 or (curve_timer > 0.0 and (sensors[1] != 0 or sensors[3] != 0))):
+			if left_start_line and (sensors[0] != 0 or sensors[4] != 0):
 				curve_timer = CURVE_SLOW_TIME
 			if target_speed > 0.0 and estimated_distance >= 0.0:
 				var room := estimated_distance - STOP_DISTANCE
 				var brake_dist := current_speed * current_speed / (2.0 * BRAKE_DECEL)
 				if room <= brake_dist + DETECTION_MARGIN:
 					current_state = STATE_WALL_DETECTED
+					if ratio_candidate > 0.0:
+						speed_ratio = ratio_candidate
 
 		STATE_WALL_DETECTED:
 			if line_detected():
@@ -561,8 +627,11 @@ func _physics_process(delta: float) -> void:
 
 		STATE_AVOID_S:
 			target_speed = maxf(SPEED_MPS, 0.0)
-			distance_curve += absf(real_speed(current_speed)) * delta * 2.0 * BUMP_START / s_length()
-			curve_steer_s(distance_curve, delta, false, BUMP_SCALING)
+			if current_speed < 0.95 * REJOIN_SPEED_FACTOR * MAX_SPEED:
+				steer(0.0, delta)
+			else:
+				distance_curve += absf(real_speed(current_speed)) * delta * 2.0 * BUMP_START / s_length()
+				curve_steer_s(distance_curve, delta, false, BUMP_SCALING)
 			if distance_curve >= BUMP_START:
 				pass_odo = 0.0
 				rejoin_timer = REJOIN_TIME

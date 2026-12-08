@@ -34,6 +34,7 @@ steering = front_wheels.Front_Wheels(db="config")
 line_follower = Line_Follower.Line_Follower()
 ultrasonic_sensor = Ultrasonic_Avoidance.Ultrasonic_Avoidance(20) # JE SAIS PAS A QUOI SERT LE (20)
 latest_ultrasonic_distance = 1000
+ultrasonic_seq = 0
 steering.turning_max = MAX_STEERING_ANGLE_DEG
 
 
@@ -66,9 +67,10 @@ def apply_steering(steering_deg):
 
 
 async def update_ultrasonic_distance():
-    global latest_ultrasonic_distance
+    global latest_ultrasonic_distance, ultrasonic_seq
     while True:
         latest_ultrasonic_distance = await asyncio.to_thread(ultrasonic_sensor.get_distance)
+        ultrasonic_seq += 1
         await asyncio.sleep(ULTRASONIC_POLL_INTERVAL)
 
 
@@ -83,6 +85,7 @@ async def handler(ws):
         await ws.send(json.dumps({
             "line_follower": line_values,
             "ultrasonic_distance": latest_ultrasonic_distance/100,
+            "us_seq": ultrasonic_seq,
             "echo": data.get("t", -1),
             "proc_ms": (time.perf_counter() - start) * 1000.0,
         }))

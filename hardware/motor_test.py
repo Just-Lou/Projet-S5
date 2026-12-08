@@ -208,30 +208,6 @@ def test_brake(first_percent, second_percent):
 
 
 def test_circle(angle, percent):
-    """Fait tourner le robot en rond avec un braquage fixe jusqu'à Ctrl+C (30 s au plus)."""
-    picar.setup()
-    motors = back_wheels.Back_Wheels(db="config")
-    steering = front_wheels.Front_Wheels(db="config")
-    steering.turning_max = 180
-    motors.ready()
-    steering.ready()
-    steering.turn(STEERING_STRAIGHT + angle)
-    print(f"Braquage {angle}° (servo {STEERING_STRAIGHT + angle}), moteur {percent}%. Ctrl+C pour arrêter.")
-    start = time.perf_counter()
-    try:
-        drive(motors, percent)
-        while time.perf_counter() - start < 30.0:
-            time.sleep(0.5)
-            print(f"t={time.perf_counter() - start:5.1f} s")
-    except KeyboardInterrupt:
-        pass
-    finally:
-        motors.stop()
-        steering.turn(STEERING_STRAIGHT)
-    print("Mesurer le diamètre du cercle tracé (bord extérieur des roues arrière).")
-
-
-def test_circle(angle, percent):
     """Roule avec un braquage fixe jusqu'à Ctrl+C pour mesurer le rayon de virage réel."""
     picar.setup()
     motors = back_wheels.Back_Wheels(db="config")
@@ -260,6 +236,67 @@ def test_circle(angle, percent):
     print("Mesurez l'écart entre la position de départ et la position d'arrivée du centre du robot : c'est le diamètre.")
 
 
+def bump(x):
+    """Retourne la fonction bump utilisée par le S de Godot."""
+    if abs(x) >= 1.0:
+        return 0.0
+    return math.exp(-1.0 / (1.0 - x * x))
+
+
+def dbump(x):
+    """Retourne la dérivée exacte de bump."""
+    if abs(x) >= 1.0:
+        return 0.0
+    return (-2.0 * x / ((1.0 - x * x) ** 2)) * bump(x)
+
+
+def test_s(height, length, ratio=1.0):
+    """Reproduit le S de sortie de Godot (même braquage, même vitesse) pour mesurer son écart réel."""
+    picar.setup()
+    motors = back_wheels.Back_Wheels(db="config")
+    steering = front_wheels.Front_Wheels(db="config")
+    steering.turning_max = 180
+    motors.ready()
+    steering.ready()
+    steering.turn(STEERING_STRAIGHT)
+    max_steer = 52.0
+    max_dbump = 0.7983516030491412
+    rate = 60.0 / 0.14
+    accel = 0.2935
+    target_speed = 0.6 * MPS_PER_PERCENT * (40 - DEADBAND_PERCENT)
+    print(f"S : hauteur={height} longueur={length} m, facteur batterie={ratio}, vitesse visée {target_speed:.3f} m/s commandée")
+    print("Robot centré sur une ligne droite. Départ dans 1 s.")
+    time.sleep(1.0)
+    x = -1.0
+    v = 0.0
+    angle = 0.0
+    last = time.perf_counter()
+    try:
+        while x < 1.0:
+            time.sleep(0.016)
+            now = time.perf_counter()
+            dt = now - last
+            last = now
+            v = min(target_speed, v + accel * dt)
+            percent = round(v / MPS_PER_PERCENT + DEADBAND_PERCENT) if v >= 0.005 else 0
+            real_v = max(percent - 13.6, 0.0) * 0.0076 * ratio
+            drive(motors, percent)
+            if v < 0.95 * target_speed:
+                continue
+            wanted = max(-max_steer, min(max_steer, height * dbump(x) / max_dbump * max_steer))
+            angle += max(-rate * dt, min(rate * dt, wanted - angle))
+            steering.turn(STEERING_STRAIGHT + angle)
+            x += real_v * dt * 2.0 / length
+        steering.turn(STEERING_STRAIGHT)
+        time.sleep(0.4)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        motors.stop()
+        steering.turn(STEERING_STRAIGHT)
+    print("Mesurez l'écart entre la ligne et le centre du robot, et s'il est parallèle à la ligne.")
+
+
 def usage():
     """Affiche les commandes disponibles."""
     print("Usage :")
@@ -283,8 +320,8 @@ if __name__ == "__main__":
                 test_speed(-int(sys.argv[2]), 2.0)
             case "frein":
                 test_brake(int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 0)
-            case "cercle":
-                test_circle(int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 30)
+            case "s":
+                test_s(float(sys.argv[2]), float(sys.argv[3]) if len(sys.argv) > 3 else 0.48, float(sys.argv[4]) if len(sys.argv) > 4 else 1.0)
             case "cercle":
                 test_circle(int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 25)
             case "freinrecul":
