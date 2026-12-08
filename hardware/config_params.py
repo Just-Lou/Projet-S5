@@ -39,6 +39,11 @@ def preset_normal():
         f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
         f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
         f.write("--MAX_MOTOR_PERCENT=30\n")
+        f.write("--LINE_FOLLOWER_KP=0.25\n")
+        f.write("--LINE_FOLLOWER_KI=0.1\n")
+        f.write("--LINE_FOLLOWER_KD=0.002\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
     print("Normal preset parameters written to parameters.txt")
 
 
@@ -80,6 +85,11 @@ def preset_safe():
         f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
         f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
         f.write("--MAX_MOTOR_PERCENT=30\n")
+        f.write("--LINE_FOLLOWER_KP=0.25\n")
+        f.write("--LINE_FOLLOWER_KI=0.1\n")
+        f.write("--LINE_FOLLOWER_KD=0.002\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
     print("Safe preset parameters written to parameters.txt")
 
 
@@ -134,6 +144,11 @@ def preset_fast():
         f.write("--FWD_DEADBAND_PERCENT=13.6\n")
         f.write("--REV_MPS_PER_PERCENT=0.0068\n")
         f.write("--REV_DEADBAND_PERCENT=12.9\n")
+        f.write("--LINE_FOLLOWER_KP=0.25\n")
+        f.write("--LINE_FOLLOWER_KI=0.1\n")
+        f.write("--LINE_FOLLOWER_KD=0.002\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
     print("Fast preset parameters written to parameters.txt")
 
 def preset_slow():
@@ -187,6 +202,11 @@ def preset_slow():
         f.write("--FWD_DEADBAND_PERCENT=13.6\n")
         f.write("--REV_MPS_PER_PERCENT=0.0068\n")
         f.write("--REV_DEADBAND_PERCENT=12.9\n")
+        f.write("--LINE_FOLLOWER_KP=0.25\n")
+        f.write("--LINE_FOLLOWER_KI=0.1\n")
+        f.write("--LINE_FOLLOWER_KD=0.002\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
     print("Slow preset parameters written to parameters.txt")
 
 def execute():
