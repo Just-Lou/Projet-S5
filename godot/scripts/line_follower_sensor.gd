@@ -57,6 +57,16 @@ func update_line_following(sensors: PackedByteArray, delta: float, direction: fl
 	car.steer(direction * output, 0.0, car.LINE_STEER_RATE)
 
 
+## Remet le suivi à zéro (reprise de la ligne après le contournement).
+func reset_state() -> void:
+	integral = 0.0
+	previous_error = 0.0
+	filtered_error = 0.0
+	last_output = 0.0
+	last_raw_error = 0.0
+	last_seen_outer = false
+
+
 func _compute_error(sensors: PackedByteArray) -> float:
 	var weights = [-car.LINE_FOLLOWER_OUTER_WEIGHT, -car.LINE_FOLLOWER_INNER_WEIGHT, 0.0, car.LINE_FOLLOWER_INNER_WEIGHT, car.LINE_FOLLOWER_OUTER_WEIGHT]
 

@@ -108,6 +108,10 @@ var pass_length := 0.0
 var rejoin_timer := 0.0
 var curve_timer := 0.0
 const MIN_LONG_ACCEL := 0.1
+const SPEEDUP_JERK := 1.0
+const SPEEDUP_GAIN := 5.0
+var speedup_accel := 0.0
+var return_line_seen := false
 var log_file: FileAccess
 var log_time := 0.0
 var log_frame := 0
@@ -653,13 +657,17 @@ func _physics_process(delta: float) -> void:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			distance_curve += absf(real_speed(current_speed)) * delta * 2.0 * BUMP_START / s_length()
 			curve_steer_s(distance_curve, delta, true, BUMP_SCALING)
+			# Passe la main quand la ligne atteint le centre de la barre (le robot revient par la droite),
+			# quand elle disparaît après avoir été vue (entre deux capteurs : recherche douce), ou à la fin du S.
+			var line_centered: bool = sensors[2] != 0 or sensors[3] != 0 or sensors[4] != 0
+			var line_passed := return_line_seen and not line_detected()
 			if line_detected():
-				current_state = STATE_NORMAL
-				steer(0, delta)
+				return_line_seen = true
+			if line_centered or line_passed or distance_curve >= BUMP_START:
+				current_state = STATE_NORMAL if line_detected() else STATE_SEARCH_LINE
+				$LineFollower.reset_state()
 				distance_curve = -BUMP_START
-			elif distance_curve >= BUMP_START:
-				current_state = STATE_SEARCH_LINE
-				distance_curve = -BUMP_START
+				return_line_seen = false
 
 		STATE_GET_BACK_ADAPTIVE:
 			target_speed = maxf(SPEED_MPS, 0.0)
@@ -682,6 +690,7 @@ func _physics_process(delta: float) -> void:
 			steer(-deg_to_rad(SEARCH_STEER_DEG), delta)
 			if line_detected():
 				current_state = STATE_NORMAL
+				$LineFollower.reset_state()
 
 		STATE_GET_BACK_FAST:
 			target_speed = maxf(SPEED_MPS, 0.0)
@@ -706,7 +715,14 @@ func _physics_process(delta: float) -> void:
 		accel_limit *= END_DECEL_FACTOR
 	elif current_state == STATE_WALL_DETECTED and target_speed < current_speed:
 		accel_limit = maxf(accel_limit, BRAKE_MAX_DECEL)
-	current_speed = move_toward(current_speed, target_speed, accel_limit * delta)
+	if current_state == STATE_NORMAL and target_speed > current_speed and current_speed >= 0.0:
+		# Accélération progressive (bille) : la poussée monte de SPEEDUP_JERK m/s³ au lieu d'arriver d'un coup ; le freinage reste immédiat.
+		var wanted_accel := minf(SPEEDUP_GAIN * (target_speed - current_speed), accel_limit)
+		speedup_accel = minf(speedup_accel + SPEEDUP_JERK * delta, wanted_accel)
+		current_speed = minf(current_speed + speedup_accel * delta, target_speed)
+	else:
+		speedup_accel = 0.0
+		current_speed = move_toward(current_speed, target_speed, accel_limit * delta)
 
 	for wheel in _wheels:
 		wheel.set_angular_speed(current_speed / wheel.radius)
