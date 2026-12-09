@@ -1,0 +1,1087 @@
+diff --git a/.gitignore b/.gitignore
+index e4fdbdb..0fd7187 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1 +1 @@
+-*.import
++*.import
+diff --git a/README.md b/README.md
+index 017ad43..1518889 100644
+--- a/README.md
++++ b/README.md
+@@ -1,71 +1,71 @@
+-# Logbook
+-This markdown file will be used as a log book to document results of calculations and administrative decisions made with the team.
+-
+-## Administrative decisions
+-
+-
+-## Calculations
+-### Maximum acceleration
+-*Calculated by team (17-09-2026). Approved by team (17-09-2026)*
+-
+-$$l=0.02\ m$$
+-
+-$$h=0.0015\ m$$
+-
+-$$d=\sqrt{l^2+h^2}=\sqrt{0.02^2+0.0015^2}=0.020056171\ m$$
+-
+-$$\Rightarrow mgh=d\cdot ma_{max}$$
+-
+-$$\Rightarrow gh=d\cdot a_{max}$$
+-
+-$$\Rightarrow a_{max}=\dfrac{gh}{d}$$
+-
+-$$\Rightarrow a_{max}=\dfrac{9.81\cdot0.0015}{0.020056171}=0.733689396\ m/s^2$$
+-
+-### Maximum speed
+-*Calculated by Louis-Antoine (03-11-2026). Approved by Jovanny (05-11-2026)*
+-Stop distance $d_s$ (value is variable, precision should be $\pm\ 30\ mm$ which means that $d_s$ will be offset to the precision of the sensor).
+-Finding $v_{max}$ depending on the value of $d_s$.
+-Considering $a_{max}=0.733689396\ m/s^2$ :
+-
+-$$v_f^2=v_i^2+2a_{max}d_s$$
+-
+-$$\Rightarrow v_{max}=\sqrt{2a_{max}d_s}$$
+-$$\dfrac{v^2}{2d_s}=a_{max}$$
+-
+-(In this equation we consider the acceleration positive to save on operations, even if it's a deceleration. This clarification eliminates complex numbers.)
+-Then, since the sensor needs to signal when to start decelerating we need to find the correct detection distance which would be $2d_s$ (ex.: if $d_s=0.3\ m$, then trigger detection at $0.6\ m$ to decelerate for $0.3\ m$ and get $0.3\ m$ in front of the obstacle).
+-### Obstacle avoidance
+-*Calculated by Louis-Antoine (06-11-2026)*
+-- Distance from obstacle : $d_s=???$
+-- Width of the car : $w=0.145\ m$
+-- Turn radius : $r_t=0.9(d_s+0.194817)?$
+-- Wheelbase : $d_w=0.148411\ m$
+-- Tire width : $w_t=0.027\ m$
+-- Turn angle : $\theta$
+-
+-$$r_t=\dfrac{d_w}{\sin(\theta)}+0.5w_t$$
+-
+-$$\theta=\arcsin\bigg(\dfrac{d_w}{r_t-0.5w_t}\bigg)$$
+-
+-$$\theta=\arcsin\bigg(\dfrac{0.148411}{r_t-0.0135}\bigg),\text{ for }0.0135<r_t<d_s$$
+-## Filters
+-- Sample frequency : $F_e=\dfrac{1}{T}$
+-### Filter #1 (moving average)
+-*Calculated by Louis-Antoine (05-11-2026)*
+-- Order : $N=???$
+-- Gain : $G=1$
+-- Coefficients : $b_k=\dfrac{1}{N}$
+-
+-$$y[n]=\sum_{k=0}^{N-1} b[k]x[n-k]$$
+-
+-$$\Rightarrow y[n]=\sum_{k=0}^{N-1}b_kx[n-k]$$
+-### Filter #2 (median)
+-*Calculated by Louis-Antoine (05-11-2026)*
+-- Number of samples in window : $N=???$
+-
+-$$y[n]=\text{ordered}(x[n,n+N])\bigg[\dfrac{N}{2}\bigg], \text{ if N is even}$$
+-
+-$$y[n]=\dfrac{x[n,n+N]_{ord}[N//2]+\text{ordered}(x[n,n+N])[(N//2)+1]}{2}, \text{ if N is odd}$$
+-### Filter #3 (Kalman)
+-https://kalmanfilter.net/kalman1d.html (documentation for 1 dimensionnal array Kalman filter)
++# Logbook
++This markdown file will be used as a log book to document results of calculations and administrative decisions made with the team.
++
++## Administrative decisions
++
++
++## Calculations
++### Maximum acceleration
++*Calculated by team (17-09-2026). Approved by team (17-09-2026)*
++
++$$l=0.02\ m$$
++
++$$h=0.0015\ m$$
++
++$$d=\sqrt{l^2+h^2}=\sqrt{0.02^2+0.0015^2}=0.020056171\ m$$
++
++$$\Rightarrow mgh=d\cdot ma_{max}$$
++
++$$\Rightarrow gh=d\cdot a_{max}$$
++
++$$\Rightarrow a_{max}=\dfrac{gh}{d}$$
++
++$$\Rightarrow a_{max}=\dfrac{9.81\cdot0.0015}{0.020056171}=0.733689396\ m/s^2$$
++
++### Maximum speed
++*Calculated by Louis-Antoine (03-11-2026). Approved by Jovanny (05-11-2026)*
++Stop distance $d_s$ (value is variable, precision should be $\pm\ 30\ mm$ which means that $d_s$ will be offset to the precision of the sensor).
++Finding $v_{max}$ depending on the value of $d_s$.
++Considering $a_{max}=0.733689396\ m/s^2$ :
++
++$$v_f^2=v_i^2+2a_{max}d_s$$
++
++$$\Rightarrow v_{max}=\sqrt{2a_{max}d_s}$$
++$$\dfrac{v^2}{2d_s}=a_{max}$$
++
++(In this equation we consider the acceleration positive to save on operations, even if it's a deceleration. This clarification eliminates complex numbers.)
++Then, since the sensor needs to signal when to start decelerating we need to find the correct detection distance which would be $2d_s$ (ex.: if $d_s=0.3\ m$, then trigger detection at $0.6\ m$ to decelerate for $0.3\ m$ and get $0.3\ m$ in front of the obstacle).
++### Obstacle avoidance
++*Calculated by Louis-Antoine (06-11-2026)*
++- Distance from obstacle : $d_s=???$
++- Width of the car : $w=0.145\ m$
++- Turn radius : $r_t=0.9(d_s+0.194817)?$
++- Wheelbase : $d_w=0.148411\ m$
++- Tire width : $w_t=0.027\ m$
++- Turn angle : $\theta$
++
++$$r_t=\dfrac{d_w}{\sin(\theta)}+0.5w_t$$
++
++$$\theta=\arcsin\bigg(\dfrac{d_w}{r_t-0.5w_t}\bigg)$$
++
++$$\theta=\arcsin\bigg(\dfrac{0.148411}{r_t-0.0135}\bigg),\text{ for }0.0135<r_t<d_s$$
++## Filters
++- Sample frequency : $F_e=\dfrac{1}{T}$
++### Filter #1 (moving average)
++*Calculated by Louis-Antoine (05-11-2026)*
++- Order : $N=???$
++- Gain : $G=1$
++- Coefficients : $b_k=\dfrac{1}{N}$
++
++$$y[n]=\sum_{k=0}^{N-1} b[k]x[n-k]$$
++
++$$\Rightarrow y[n]=\sum_{k=0}^{N-1}b_kx[n-k]$$
++### Filter #2 (median)
++*Calculated by Louis-Antoine (05-11-2026)*
++- Number of samples in window : $N=???$
++
++$$y[n]=\text{ordered}(x[n,n+N])\bigg[\dfrac{N}{2}\bigg], \text{ if N is even}$$
++
++$$y[n]=\dfrac{x[n,n+N]_{ord}[N//2]+\text{ordered}(x[n,n+N])[(N//2)+1]}{2}, \text{ if N is odd}$$
++### Filter #3 (Kalman)
++https://kalmanfilter.net/kalman1d.html (documentation for 1 dimensionnal array Kalman filter)
+diff --git a/godot/export_presets.cfg b/godot/export_presets.cfg
+index 6d9e01c..c9fb2de 100644
+--- a/godot/export_presets.cfg
++++ b/godot/export_presets.cfg
+@@ -36,7 +36,7 @@ texture_format/etc2_astc=false
+ shader_baker/enabled=false
+ binary_format/architecture="arm64"
+ ssh_remote_deploy/enabled=false
+-ssh_remote_deploy/host="pi@172.16.13.212"
++ssh_remote_deploy/host="user@host_ip"
+ ssh_remote_deploy/port="22"
+ ssh_remote_deploy/extra_args_ssh=""
+ ssh_remote_deploy/extra_args_scp=""
+diff --git a/godot/scripts/car_dc.gd b/godot/scripts/car_dc.gd
+index 570f670..bdb806f 100644
+--- a/godot/scripts/car_dc.gd
++++ b/godot/scripts/car_dc.gd
+@@ -138,12 +138,13 @@ func line_detected() -> bool:
+ func line_follower_centered() -> bool:
+ 	return fsm.data_received["line_follower"][2]
+ 
+-## Indique si tous les capteurs de ligne voient la ligne.
++## Indique si au moins 4 des 5 capteurs de ligne voient la ligne.
+ func all_lines_detected() -> bool:
++	var count := 0
+ 	for sensor_value in fsm.data_received["line_follower"]:
+-		if sensor_value == 0:
+-			return false
+-	return true
++		if sensor_value != 0:
++			count += 1
++	return count >= 3
+ 
+ ## Retourne la distance ultrason filtrée sur les FILTER_WINDOW dernières mesures valides, -1.0 si aucune.
+ func get_ultrasonic_distance() -> float:
+diff --git a/hardware/Ultrasonic_Avoidance.py b/hardware/Ultrasonic_Avoidance.py
+index 51fbb3a..5419149 100644
+--- a/hardware/Ultrasonic_Avoidance.py
++++ b/hardware/Ultrasonic_Avoidance.py
+@@ -1,99 +1,99 @@
+-#!/usr/bin/env python
+-'''
+-**********************************************************************
+-* Filename    : Ultrasonic_Avoidance.py
+-* Description : A module for SunFounder Ultrasonic Avoidance
+-* Author      : Cavon
+-* Brand       : SunFounder
+-* E-mail      : service@sunfounder.com
+-* Website     : www.sunfounder.com
+-* Update      : Cavon    2016-09-26    New release
+-**********************************************************************
+-'''
+-import time
+-import RPi.GPIO as GPIO
+-
+-class Ultrasonic_Avoidance(object):
+-	timeout = 0.05
+-
+-	def __init__(self, channel):
+-		self.channel = TRIG
+-		GPIO.setmode(GPIO.BCM)
+-
+-	def distance(self):
+-		pulse_end = 0
+-		pulse_start = 0
+-		
+-		""" ==================== BEGIN EDITS ==================== """
+-		TRIG, ECHO = 12, 16
+-		GPIO.setup(TRIG, GPIO.OUT)
+-		GPIO.output(TRIG, False)
+-		time.sleep(0.01)
+-		GPIO.output(TRIG, True)
+-		time.sleep(0.00001)
+-		GPIO.output(TRIG, False)
+-		GPIO.setup(ECHO,GPIO.IN)
+-
+-
+-		timeout_start = time.time()
+-		while GPIO.input(ECHO)==0:
+-			pulse_start = time.time()
+-			if pulse_start - timeout_start > self.timeout:
+-				return -1
+-		while GPIO.input(ECHO)==1:
+-			""" ==================== END EDITS ==================== """
+-			pulse_end = time.time()
+-			if pulse_start - timeout_start > self.timeout:
+-				return -1
+-
+-		if pulse_start != 0 and pulse_end != 0:
+-			pulse_duration = pulse_end - pulse_start
+-			distance = pulse_duration * 100 * 343.0 /2
+-			distance = int(distance)
+-			#print('start = %s'%pulse_start,)
+-			#print('end = %s'%pulse_end)
+-			if distance >= 0:
+-				return distance
+-			else:
+-				return -1
+-		else :
+-			#print('start = %s'%pulse_start,)
+-			#print('end = %s'%pulse_end)
+-			return -1
+-
+-	def get_distance(self):
+-			return self.distance()
+-	
+-	def less_than(self, alarm_gate):
+-		dis = self.get_distance()
+-		status = 0
+-		if dis >=0 and dis <= alarm_gate:
+-			status = 1
+-		elif dis > alarm_gate:
+-			status = 0
+-		else:
+-			status = -1
+-		#print('distance =',dis)
+-		#print('status =',status)
+-		return status
+-
+-def test():
+-	UA = Ultrasonic_Avoidance(17)
+-	threshold = 10
+-	while True:
+-		distance = UA.get_distance()
+-		status = UA.less_than(threshold)
+-		if distance != -1:
+-			print('distance', distance, 'cm')
+-			time.sleep(0.2)
+-		else:
+-			print(False)
+-		if status == 1:
+-			print("Less than %d" % threshold)
+-		elif status == 0:
+-			print("Over %d" % threshold)
+-		else:
+-			print("Read distance error.")
+-
+-if __name__ == '__main__':
++#!/usr/bin/env python
++'''
++**********************************************************************
++* Filename    : Ultrasonic_Avoidance.py
++* Description : A module for SunFounder Ultrasonic Avoidance
++* Author      : Cavon
++* Brand       : SunFounder
++* E-mail      : service@sunfounder.com
++* Website     : www.sunfounder.com
++* Update      : Cavon    2016-09-26    New release
++**********************************************************************
++'''
++import time
++import RPi.GPIO as GPIO
++
++class Ultrasonic_Avoidance(object):
++	timeout = 0.05
++
++	def __init__(self, channel):
++		self.channel = TRIG
++		GPIO.setmode(GPIO.BCM)
++
++	def distance(self):
++		pulse_end = 0
++		pulse_start = 0
++		
++		""" ==================== BEGIN EDITS ==================== """
++		TRIG, ECHO = 12, 16
++		GPIO.setup(TRIG, GPIO.OUT)
++		GPIO.output(TRIG, False)
++		time.sleep(0.01)
++		GPIO.output(TRIG, True)
++		time.sleep(0.00001)
++		GPIO.output(TRIG, False)
++		GPIO.setup(ECHO,GPIO.IN)
++
++
++		timeout_start = time.time()
++		while GPIO.input(ECHO)==0:
++			pulse_start = time.time()
++			if pulse_start - timeout_start > self.timeout:
++				return -1
++		while GPIO.input(ECHO)==1:
++			""" ==================== END EDITS ==================== """
++			pulse_end = time.time()
++			if pulse_start - timeout_start > self.timeout:
++				return -1
++
++		if pulse_start != 0 and pulse_end != 0:
++			pulse_duration = pulse_end - pulse_start
++			distance = pulse_duration * 100 * 343.0 /2
++			distance = int(distance)
++			#print('start = %s'%pulse_start,)
++			#print('end = %s'%pulse_end)
++			if distance >= 0:
++				return distance
++			else:
++				return -1
++		else :
++			#print('start = %s'%pulse_start,)
++			#print('end = %s'%pulse_end)
++			return -1
++
++	def get_distance(self):
++			return self.distance()
++	
++	def less_than(self, alarm_gate):
++		dis = self.get_distance()
++		status = 0
++		if dis >=0 and dis <= alarm_gate:
++			status = 1
++		elif dis > alarm_gate:
++			status = 0
++		else:
++			status = -1
++		#print('distance =',dis)
++		#print('status =',status)
++		return status
++
++def test():
++	UA = Ultrasonic_Avoidance(17)
++	threshold = 10
++	while True:
++		distance = UA.get_distance()
++		status = UA.less_than(threshold)
++		if distance != -1:
++			print('distance', distance, 'cm')
++			time.sleep(0.2)
++		else:
++			print(False)
++		if status == 1:
++			print("Less than %d" % threshold)
++		elif status == 0:
++			print("Over %d" % threshold)
++		else:
++			print("Read distance error.")
++
++if __name__ == '__main__':
+ 	test()
+\ No newline at end of file
+diff --git a/hardware/bridge.py b/hardware/bridge.py
+index 9297ab5..88eaeaf 100644
+--- a/hardware/bridge.py
++++ b/hardware/bridge.py
+@@ -1,116 +1,116 @@
+-import asyncio
+-import json
+-import logging
+-import math
+-import os
+-
+-try:
+-    from websockets.asyncio.server import serve
+-except ImportError:
+-    from websockets.server import serve
+-
+-import picar
+-from picar import back_wheels, front_wheels
+-from SunFounder_Line_Follower import Line_Follower
+-from SunFounder_Ultrasonic_Avoidance import Ultrasonic_Avoidance
+-
+-PORT = 8765
+-
+-MAX_MOTOR_SPEED_PERCENT = 50
+-ULTRASONIC_POLL_INTERVAL = 0.1
+-
+-MAX_STEERING_ANGLE_DEG = 180
+-STEERING_ANGLE_OFFSET = 8
+-
+-SENSOR_REFERENCES = 67
+-REFERENCES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "line_references.json")
+-
+-logger = logging.getLogger("picar_wheel_bridge")
+-
+-picar.setup()
+-motors = back_wheels.Back_Wheels(db="config")
+-steering = front_wheels.Front_Wheels(db="config")
+-line_follower = Line_Follower.Line_Follower()
+-ultrasonic_sensor = Ultrasonic_Avoidance.Ultrasonic_Avoidance(20) # JE SAIS PAS A QUOI SERT LE (20)
+-latest_ultrasonic_distance = 1000
+-steering.turning_max = MAX_STEERING_ANGLE_DEG
+-
+-
+-def load_references():
+-    """Retourne les seuils calibrés par calibrate_line.py, sinon SENSOR_REFERENCES pour chaque capteur."""
+-    if os.path.exists(REFERENCES_FILE):
+-        with open(REFERENCES_FILE, encoding="utf-8") as f:
+-            return json.load(f)
+-    return [SENSOR_REFERENCES] * 5
+-
+-
+-line_follower.references = load_references()
+-
+-
+-def apply_wheel_speed(wheel_speed):
+-    speed = max(-MAX_MOTOR_SPEED_PERCENT, min(MAX_MOTOR_SPEED_PERCENT, wheel_speed))
+-    if speed == 0:
+-        motors.stop()
+-        return
+-    motors.speed = abs(speed)
+-    if speed > 0:
+-        motors.forward()
+-    else:
+-        motors.backward()
+-
+-
+-def apply_steering(steering_deg):
+-    angle = max(-MAX_STEERING_ANGLE_DEG, min(MAX_STEERING_ANGLE_DEG, steering_deg)) + STEERING_ANGLE_OFFSET
+-    steering.turn(90 + angle)
+-
+-
+-async def update_ultrasonic_distance():
+-    global latest_ultrasonic_distance
+-    while True:
+-        latest_ultrasonic_distance = await asyncio.to_thread(ultrasonic_sensor.get_distance)
+-        await asyncio.sleep(ULTRASONIC_POLL_INTERVAL)
+-
+-
+-async def handler(ws):
+-    async for message in ws:
+-        print("Received:", message)
+-
+-        data = json.loads(message)
+-        apply_wheel_speed(data.get("wheel_speed", 0))
+-        apply_steering(data.get("steering_deg", 0))
+-
+-        await ws.send(json.dumps({
+-            "line_follower": [1 if value == 1 else 0 for value in line_follower.read_digital()],
+-            "ultrasonic_distance": latest_ultrasonic_distance/100,
+-        }))
+-
+-
+-async def main():
+-    logging.basicConfig(
+-        level=logging.INFO,
+-        format="%(asctime)s %(levelname)s %(message)s")
+-
+-    motors.ready()
+-    steering.ready()
+-
+-    sensor_task = asyncio.create_task(update_ultrasonic_distance())
+-    try:
+-        async with serve(handler, "0.0.0.0", PORT):
+-            logger.info("Listening for Godot commands on port %s", PORT)
+-            await asyncio.Future()
+-    finally:
+-        sensor_task.cancel()
+-        try:
+-            await sensor_task
+-        except asyncio.CancelledError:
+-            pass
+-
+-
+-if __name__ == "__main__":
+-    try:
+-        asyncio.run(main())
+-    except KeyboardInterrupt:
+-        logger.info("Shutting down")
+-    finally:
+-        motors.stop()
++import asyncio
++import json
++import logging
++import math
++import os
++
++try:
++    from websockets.asyncio.server import serve
++except ImportError:
++    from websockets.server import serve
++
++import picar
++from picar import back_wheels, front_wheels
++from SunFounder_Line_Follower import Line_Follower
++from SunFounder_Ultrasonic_Avoidance import Ultrasonic_Avoidance
++
++PORT = 8765
++
++MAX_MOTOR_SPEED_PERCENT = 50
++ULTRASONIC_POLL_INTERVAL = 0.1
++
++MAX_STEERING_ANGLE_DEG = 180
++STEERING_ANGLE_OFFSET = 8
++
++SENSOR_REFERENCES = 67
++REFERENCES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "line_references.json")
++
++logger = logging.getLogger("picar_wheel_bridge")
++
++picar.setup()
++motors = back_wheels.Back_Wheels(db="config")
++steering = front_wheels.Front_Wheels(db="config")
++line_follower = Line_Follower.Line_Follower()
++ultrasonic_sensor = Ultrasonic_Avoidance.Ultrasonic_Avoidance(20) # JE SAIS PAS A QUOI SERT LE (20)
++latest_ultrasonic_distance = 1000
++steering.turning_max = MAX_STEERING_ANGLE_DEG
++
++
++def load_references():
++    """Retourne les seuils calibrés par calibrate_line.py, sinon SENSOR_REFERENCES pour chaque capteur."""
++    if os.path.exists(REFERENCES_FILE):
++        with open(REFERENCES_FILE, encoding="utf-8") as f:
++            return json.load(f)
++    return [SENSOR_REFERENCES] * 5
++
++
++line_follower.references = load_references()
++
++
++def apply_wheel_speed(wheel_speed):
++    speed = max(-MAX_MOTOR_SPEED_PERCENT, min(MAX_MOTOR_SPEED_PERCENT, wheel_speed))
++    if speed == 0:
++        motors.stop()
++        return
++    motors.speed = abs(speed)
++    if speed > 0:
++        motors.forward()
++    else:
++        motors.backward()
++
++
++def apply_steering(steering_deg):
++    angle = max(-MAX_STEERING_ANGLE_DEG, min(MAX_STEERING_ANGLE_DEG, steering_deg)) + STEERING_ANGLE_OFFSET
++    steering.turn(90 + angle)
++
++
++async def update_ultrasonic_distance():
++    global latest_ultrasonic_distance
++    while True:
++        latest_ultrasonic_distance = await asyncio.to_thread(ultrasonic_sensor.get_distance)
++        await asyncio.sleep(ULTRASONIC_POLL_INTERVAL)
++
++
++async def handler(ws):
++    async for message in ws:
++        print("Received:", message)
++
++        data = json.loads(message)
++        apply_wheel_speed(data.get("wheel_speed", 0))
++        apply_steering(data.get("steering_deg", 0))
++
++        await ws.send(json.dumps({
++            "line_follower": [1 if value == 1 else 0 for value in line_follower.read_digital()],
++            "ultrasonic_distance": latest_ultrasonic_distance/100,
++        }))
++
++
++async def main():
++    logging.basicConfig(
++        level=logging.INFO,
++        format="%(asctime)s %(levelname)s %(message)s")
++
++    motors.ready()
++    steering.ready()
++
++    sensor_task = asyncio.create_task(update_ultrasonic_distance())
++    try:
++        async with serve(handler, "0.0.0.0", PORT):
++            logger.info("Listening for Godot commands on port %s", PORT)
++            await asyncio.Future()
++    finally:
++        sensor_task.cancel()
++        try:
++            await sensor_task
++        except asyncio.CancelledError:
++            pass
++
++
++if __name__ == "__main__":
++    try:
++        asyncio.run(main())
++    except KeyboardInterrupt:
++        logger.info("Shutting down")
++    finally:
++        motors.stop()
+         steering.turn_straight()
+\ No newline at end of file
+diff --git a/hardware/calibrate_line.py b/hardware/calibrate_line.py
+index 11a9e87..c7dac42 100644
+--- a/hardware/calibrate_line.py
++++ b/hardware/calibrate_line.py
+@@ -1,46 +1,46 @@
+-import json
+-import os
+-import time
+-
+-from SunFounder_Line_Follower import Line_Follower
+-
+-REFERENCES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "line_references.json")
+-SAMPLE_DURATION = 5.0
+-SAMPLE_INTERVAL = 0.02
+-
+-
+-def sample(line_follower, duration):
+-    """Retourne les mesures analogiques des 5 capteurs prises pendant duration secondes."""
+-    samples = []
+-    end = time.time() + duration
+-    while time.time() < end:
+-        samples.append(line_follower.read_analog())
+-        time.sleep(SAMPLE_INTERVAL)
+-    return samples
+-
+-
+-def main():
+-    """Mesure le sol puis la bande et enregistre un seuil par capteur au milieu des deux."""
+-    line_follower = Line_Follower.Line_Follower()
+-
+-    input("SOL : place le robot sur le sol (avec les traces noires), Entrée, puis déplace-le lentement pendant 5 s.")
+-    floor = sample(line_follower, SAMPLE_DURATION)
+-    input("BANDE : place les 5 capteurs sur la barre de départ, Entrée, puis déplace-le lentement le long de la barre pendant 5 s.")
+-    tape = sample(line_follower, SAMPLE_DURATION)
+-
+-    references = []
+-    for i in range(5):
+-        floor_min = min(s[i] for s in floor)
+-        tape_max = max(s[i] for s in tape)
+-        gap = floor_min - tape_max
+-        references.append((floor_min + tape_max) // 2)
+-        status = "OK" if gap > 0 else "ATTENTION : sol et bande se chevauchent"
+-        print(f"Capteur {i} : sol min={floor_min}  bande max={tape_max}  écart={gap}  seuil={references[i]}  {status}")
+-
+-    with open(REFERENCES_FILE, "w", encoding="utf-8") as f:
+-        json.dump(references, f)
+-    print(f"Seuils enregistrés dans {REFERENCES_FILE} : {references}")
+-
+-
+-if __name__ == "__main__":
+-    main()
++import json
++import os
++import time
++
++from SunFounder_Line_Follower import Line_Follower
++
++REFERENCES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "line_references.json")
++SAMPLE_DURATION = 5.0
++SAMPLE_INTERVAL = 0.02
++
++
++def sample(line_follower, duration):
++    """Retourne les mesures analogiques des 5 capteurs prises pendant duration secondes."""
++    samples = []
++    end = time.time() + duration
++    while time.time() < end:
++        samples.append(line_follower.read_analog())
++        time.sleep(SAMPLE_INTERVAL)
++    return samples
++
++
++def main():
++    """Mesure le sol puis la bande et enregistre un seuil par capteur au milieu des deux."""
++    line_follower = Line_Follower.Line_Follower()
++
++    input("SOL : place le robot sur le sol (avec les traces noires), Entrée, puis déplace-le lentement pendant 5 s.")
++    floor = sample(line_follower, SAMPLE_DURATION)
++    input("BANDE : place les 5 capteurs sur la barre de départ, Entrée, puis déplace-le lentement le long de la barre pendant 5 s.")
++    tape = sample(line_follower, SAMPLE_DURATION)
++
++    references = []
++    for i in range(5):
++        floor_min = min(s[i] for s in floor)
++        tape_max = max(s[i] for s in tape)
++        gap = floor_min - tape_max
++        references.append((floor_min + tape_max) // 2)
++        status = "OK" if gap > 0 else "ATTENTION : sol et bande se chevauchent"
++        print(f"Capteur {i} : sol min={floor_min}  bande max={tape_max}  écart={gap}  seuil={references[i]}  {status}")
++
++    with open(REFERENCES_FILE, "w", encoding="utf-8") as f:
++        json.dump(references, f)
++    print(f"Seuils enregistrés dans {REFERENCES_FILE} : {references}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/hardware/config_params.py b/hardware/config_params.py
+index e9a3892..0ee6c29 100644
+--- a/hardware/config_params.py
++++ b/hardware/config_params.py
+@@ -1,178 +1,178 @@
+-import subprocess
+-import sys
+-
+-def preset_normal():
+-    with open("parameters.txt", "w", encoding="utf-8") as f:
+-        f.write("--\n")
+-        f.write("--PRESET=normal\n")
+-        f.write("--MAX_STEERING_DEGREES=40\n")
+-        f.write("--STOP_DISTANCE=0.3\n")
+-        f.write("--DETECTION_FACTOR=2.0\n")
+-        f.write("--DISTANCE_THRESHOLD=0.3\n")
+-        f.write("--REVERSE_DISTANCE=0.2\n")
+-        f.write("--BUMP_SCALING=1.0\n")
+-        f.write("--AUTO_BUMP_SCALING=false\n")
+-        f.write("--SENSOR_OFFSET=0.12\n")
+-        f.write("--ACCEL_FACTOR=1.0\n")
+-        f.write("--PID_WEIGHT_FACTOR=1.0\n")
+-        f.write("--BUMP_START_OFFSET=1.0\n")
+-        f.write("--FILTER_TYPE=median\n")
+-        f.write("--FILTER_WINDOW=7\n")
+-        f.write("--SENSOR_LATENCY=0.25\n")
+-        f.write("--REVERSE_LATENCY=0.25\n")
+-        f.write("--STOP_HOLD_TIME=0.5\n")
+-        f.write("--OBSTACLE_HALF_WIDTH=0.04\n")
+-        f.write("--CAR_HALF_WIDTH=0.0725\n")
+-        f.write("--CAR_LENGTH=0.25\n")
+-        f.write("--AVOID_MARGIN=0.03\n")
+-        f.write("--AVOID_GAIN=3.4\n")
+-        f.write("--AVOID_LENGTH_RATIO=2.1\n")
+-        f.write("--AVOID_MAX_STEERING_DEGREES=40\n")
+-        f.write("--REJOIN_SPEED_FACTOR=0.6\n")
+-        f.write("--REJOIN_TIME=2\n")
+-        f.write("--LINE_STEER_RATE=428\n")
+-        f.write("--CURVE_SPEED_FACTOR=1.0\n")
+-        f.write("--CURVE_SLOW_TIME=1\n")
+-        f.write("--END_DECEL_FACTOR=1.0\n")
+-        f.write("--CURVE_DECEL_FACTOR=1.0\n")
+-        f.write("--LINE_INNER_WEIGHT=0.5\n")
+-        f.write("--AVOID_AMPLITUDE=0.8\n")
+-        f.write("--SEARCH_STEER_DEG=15\n")
+-        f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
+-        f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
+-        f.write("--MAX_MOTOR_PERCENT=30\n")
+-    print("Normal preset parameters written to parameters.txt")
+-
+-
+-def preset_safe():
+-    with open("parameters.txt", "w", encoding="utf-8") as f:
+-        f.write("--\n")
+-        f.write("--PRESET=safe\n")
+-        f.write("--MAX_STEERING_DEGREES=35\n")
+-        f.write("--STOP_DISTANCE=0.3\n")
+-        f.write("--DETECTION_FACTOR=3.0\n")
+-        f.write("--DISTANCE_THRESHOLD=0.3\n")
+-        f.write("--REVERSE_DISTANCE=0.2\n")
+-        f.write("--BUMP_SCALING=1.0\n")
+-        f.write("--AUTO_BUMP_SCALING=false\n")
+-        f.write("--SENSOR_OFFSET=0.12\n")
+-        f.write("--ACCEL_FACTOR=0.9\n")
+-        f.write("--PID_WEIGHT_FACTOR=0.8\n")
+-        f.write("--BUMP_START_OFFSET=1.0\n")
+-        f.write("--FILTER_TYPE=median\n")
+-        f.write("--FILTER_WINDOW=10\n")
+-        f.write("--SENSOR_LATENCY=0.25\n")
+-        f.write("--REVERSE_LATENCY=0.25\n")
+-        f.write("--STOP_HOLD_TIME=0.5\n")
+-        f.write("--OBSTACLE_HALF_WIDTH=0.04\n")
+-        f.write("--CAR_HALF_WIDTH=0.0725\n")
+-        f.write("--CAR_LENGTH=0.25\n")
+-        f.write("--AVOID_MARGIN=0.03\n")
+-        f.write("--AVOID_GAIN=3.4\n")
+-        f.write("--AVOID_LENGTH_RATIO=2.1\n")
+-        f.write("--AVOID_MAX_STEERING_DEGREES=40\n")
+-        f.write("--REJOIN_SPEED_FACTOR=0.6\n")
+-        f.write("--REJOIN_TIME=2\n")
+-        f.write("--LINE_STEER_RATE=428\n")
+-        f.write("--CURVE_SPEED_FACTOR=1.0\n")
+-        f.write("--CURVE_SLOW_TIME=1\n")
+-        f.write("--END_DECEL_FACTOR=1.0\n")
+-        f.write("--CURVE_DECEL_FACTOR=1.0\n")
+-        f.write("--LINE_INNER_WEIGHT=0.5\n")
+-        f.write("--AVOID_AMPLITUDE=0.8\n")
+-        f.write("--SEARCH_STEER_DEG=15\n")
+-        f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
+-        f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
+-        f.write("--MAX_MOTOR_PERCENT=30\n")
+-    print("Safe preset parameters written to parameters.txt")
+-
+-
+-def preset_fast():
+-    with open("parameters.txt", "w", encoding="utf-8") as f:
+-        f.write("--\n")
+-        f.write("--PRESET=fast\n")
+-        f.write("--MAX_STEERING_DEGREES=52\n")
+-        f.write("--STOP_DISTANCE=0.2\n")
+-        f.write("--DETECTION_FACTOR=2.0\n")
+-        f.write("--DISTANCE_THRESHOLD=0.3\n")
+-        f.write("--REVERSE_DISTANCE=0.2\n")
+-        f.write("--BUMP_SCALING=1.0\n")
+-        f.write("--AUTO_BUMP_SCALING=false\n")
+-        f.write("--SENSOR_OFFSET=0\n")
+-        f.write("--ACCEL_FACTOR=0.4\n")
+-        f.write("--PID_WEIGHT_FACTOR=1.0\n")
+-        f.write("--BUMP_START_OFFSET=1.0\n")
+-        f.write("--FILTER_TYPE=median\n")
+-        f.write("--FILTER_WINDOW=3\n")
+-        f.write("--SENSOR_LATENCY=0.45\n")
+-        f.write("--REVERSE_LATENCY=0.15\n")
+-        f.write("--STOP_HOLD_TIME=1\n")
+-        f.write("--OBSTACLE_HALF_WIDTH=0.04\n")
+-        f.write("--CAR_HALF_WIDTH=0.0725\n")
+-        f.write("--CAR_LENGTH=0.25\n")
+-        f.write("--AVOID_MARGIN=0.05\n")
+-        f.write("--AVOID_GAIN=2.0\n")
+-        f.write("--AVOID_LENGTH_RATIO=2.1\n")
+-        f.write("--AVOID_MAX_STEERING_DEGREES=40\n")
+-        f.write("--REJOIN_SPEED_FACTOR=0.6\n")
+-        f.write("--REJOIN_TIME=2\n")
+-        f.write("--LINE_STEER_RATE=428\n")
+-        f.write("--CURVE_SPEED_FACTOR=0.45\n")
+-        f.write("--CURVE_SLOW_TIME=2\n")
+-        f.write("--END_DECEL_FACTOR=0.5\n")
+-        f.write("--CURVE_DECEL_FACTOR=1.0\n")
+-        f.write("--LINE_INNER_WEIGHT=0.5\n")
+-        f.write("--AVOID_AMPLITUDE=0.8\n")
+-        f.write("--SEARCH_STEER_DEG=15\n")
+-        f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
+-        f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
+-        f.write("--MAX_MOTOR_PERCENT=40\n")
+-    print("Fast preset parameters written to parameters.txt")
+-
+-def execute():
+-    print("Launching Godot executable with parameters")
+-    command = ["./Test_S5e_Projet", "--headless"]
+-    with open("parameters.txt", "r", encoding="utf-8") as f:
+-        for line in f:
+-            command.append(line.strip())
+-    print(command)
+-    subprocess.run(command)
+-
+-if __name__ == "__main__":
+-    preset = ["normal", "safe", "fast"]
+-    options = ["-e", "-h"]
+-
+-    if (len(sys.argv) < 2):
+-        print("No preset provided. Please choose from: ", end=" ")
+-        for i in preset: print(i, end=" ")
+-        print()
+-        sys.exit(1)
+-
+-    match sys.argv[1]:
+-        case "normal":
+-            preset_normal()
+-        case "safe":
+-            preset_safe()
+-        case "fast":
+-            preset_fast()
+-        case "-h" | "--help":
+-            print("Usage : python update_params.py <preset> <option>")
+-            print("Available presets: ", end =" ")
+-            for i in preset: print(i, end=" ")
+-            print()
+-            print("Available options: ", end =" ")
+-            for i in options: print(i, end=" ")
+-            print()
+-            sys.exit(0)
+-        case "-e":
+-            execute()
+-        case _:
+-            print("Invalid preset. Please choose from: ", end=" ")
+-            for i in preset: print(i, end=" ")
+-            print()
+-            sys.exit(1)
+-    
+-    if (len(sys.argv) > 2 and sys.argv[2] == "-e"):
+-        execute()
+-
++import subprocess
++import sys
++
++def preset_normal():
++    with open("parameters.txt", "w", encoding="utf-8") as f:
++        f.write("--\n")
++        f.write("--PRESET=normal\n")
++        f.write("--MAX_STEERING_DEGREES=40\n")
++        f.write("--STOP_DISTANCE=0.3\n")
++        f.write("--DETECTION_FACTOR=2.0\n")
++        f.write("--DISTANCE_THRESHOLD=0.3\n")
++        f.write("--REVERSE_DISTANCE=0.2\n")
++        f.write("--BUMP_SCALING=1.0\n")
++        f.write("--AUTO_BUMP_SCALING=false\n")
++        f.write("--SENSOR_OFFSET=0.12\n")
++        f.write("--ACCEL_FACTOR=1.0\n")
++        f.write("--PID_WEIGHT_FACTOR=1.0\n")
++        f.write("--BUMP_START_OFFSET=1.0\n")
++        f.write("--FILTER_TYPE=median\n")
++        f.write("--FILTER_WINDOW=7\n")
++        f.write("--SENSOR_LATENCY=0.25\n")
++        f.write("--REVERSE_LATENCY=0.25\n")
++        f.write("--STOP_HOLD_TIME=0.5\n")
++        f.write("--OBSTACLE_HALF_WIDTH=0.04\n")
++        f.write("--CAR_HALF_WIDTH=0.0725\n")
++        f.write("--CAR_LENGTH=0.25\n")
++        f.write("--AVOID_MARGIN=0.03\n")
++        f.write("--AVOID_GAIN=3.4\n")
++        f.write("--AVOID_LENGTH_RATIO=2.1\n")
++        f.write("--AVOID_MAX_STEERING_DEGREES=40\n")
++        f.write("--REJOIN_SPEED_FACTOR=0.6\n")
++        f.write("--REJOIN_TIME=2\n")
++        f.write("--LINE_STEER_RATE=428\n")
++        f.write("--CURVE_SPEED_FACTOR=1.0\n")
++        f.write("--CURVE_SLOW_TIME=1\n")
++        f.write("--END_DECEL_FACTOR=1.0\n")
++        f.write("--CURVE_DECEL_FACTOR=1.0\n")
++        f.write("--LINE_INNER_WEIGHT=0.5\n")
++        f.write("--AVOID_AMPLITUDE=0.8\n")
++        f.write("--SEARCH_STEER_DEG=15\n")
++        f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
++        f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
++        f.write("--MAX_MOTOR_PERCENT=30\n")
++    print("Normal preset parameters written to parameters.txt")
++
++
++def preset_safe():
++    with open("parameters.txt", "w", encoding="utf-8") as f:
++        f.write("--\n")
++        f.write("--PRESET=safe\n")
++        f.write("--MAX_STEERING_DEGREES=35\n")
++        f.write("--STOP_DISTANCE=0.3\n")
++        f.write("--DETECTION_FACTOR=3.0\n")
++        f.write("--DISTANCE_THRESHOLD=0.3\n")
++        f.write("--REVERSE_DISTANCE=0.2\n")
++        f.write("--BUMP_SCALING=1.0\n")
++        f.write("--AUTO_BUMP_SCALING=false\n")
++        f.write("--SENSOR_OFFSET=0.12\n")
++        f.write("--ACCEL_FACTOR=0.9\n")
++        f.write("--PID_WEIGHT_FACTOR=0.8\n")
++        f.write("--BUMP_START_OFFSET=1.0\n")
++        f.write("--FILTER_TYPE=median\n")
++        f.write("--FILTER_WINDOW=10\n")
++        f.write("--SENSOR_LATENCY=0.25\n")
++        f.write("--REVERSE_LATENCY=0.25\n")
++        f.write("--STOP_HOLD_TIME=0.5\n")
++        f.write("--OBSTACLE_HALF_WIDTH=0.04\n")
++        f.write("--CAR_HALF_WIDTH=0.0725\n")
++        f.write("--CAR_LENGTH=0.25\n")
++        f.write("--AVOID_MARGIN=0.03\n")
++        f.write("--AVOID_GAIN=3.4\n")
++        f.write("--AVOID_LENGTH_RATIO=2.1\n")
++        f.write("--AVOID_MAX_STEERING_DEGREES=40\n")
++        f.write("--REJOIN_SPEED_FACTOR=0.6\n")
++        f.write("--REJOIN_TIME=2\n")
++        f.write("--LINE_STEER_RATE=428\n")
++        f.write("--CURVE_SPEED_FACTOR=1.0\n")
++        f.write("--CURVE_SLOW_TIME=1\n")
++        f.write("--END_DECEL_FACTOR=1.0\n")
++        f.write("--CURVE_DECEL_FACTOR=1.0\n")
++        f.write("--LINE_INNER_WEIGHT=0.5\n")
++        f.write("--AVOID_AMPLITUDE=0.8\n")
++        f.write("--SEARCH_STEER_DEG=15\n")
++        f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
++        f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
++        f.write("--MAX_MOTOR_PERCENT=30\n")
++    print("Safe preset parameters written to parameters.txt")
++
++
++def preset_fast():
++    with open("parameters.txt", "w", encoding="utf-8") as f:
++        f.write("--\n")
++        f.write("--PRESET=fast\n")
++        f.write("--MAX_STEERING_DEGREES=52\n")
++        f.write("--STOP_DISTANCE=0.2\n")
++        f.write("--DETECTION_FACTOR=2.0\n")
++        f.write("--DISTANCE_THRESHOLD=0.3\n")
++        f.write("--REVERSE_DISTANCE=0.2\n")
++        f.write("--BUMP_SCALING=1.0\n")
++        f.write("--AUTO_BUMP_SCALING=false\n")
++        f.write("--SENSOR_OFFSET=0\n")
++        f.write("--ACCEL_FACTOR=0.4\n")
++        f.write("--PID_WEIGHT_FACTOR=1.0\n")
++        f.write("--BUMP_START_OFFSET=1.0\n")
++        f.write("--FILTER_TYPE=median\n")
++        f.write("--FILTER_WINDOW=3\n")
++        f.write("--SENSOR_LATENCY=0.45\n")
++        f.write("--REVERSE_LATENCY=0.15\n")
++        f.write("--STOP_HOLD_TIME=1\n")
++        f.write("--OBSTACLE_HALF_WIDTH=0.04\n")
++        f.write("--CAR_HALF_WIDTH=0.0725\n")
++        f.write("--CAR_LENGTH=0.25\n")
++        f.write("--AVOID_MARGIN=0.05\n")
++        f.write("--AVOID_GAIN=2.0\n")
++        f.write("--AVOID_LENGTH_RATIO=2.1\n")
++        f.write("--AVOID_MAX_STEERING_DEGREES=40\n")
++        f.write("--REJOIN_SPEED_FACTOR=0.6\n")
++        f.write("--REJOIN_TIME=2\n")
++        f.write("--LINE_STEER_RATE=428\n")
++        f.write("--CURVE_SPEED_FACTOR=0.45\n")
++        f.write("--CURVE_SLOW_TIME=2\n")
++        f.write("--END_DECEL_FACTOR=0.5\n")
++        f.write("--CURVE_DECEL_FACTOR=1.0\n")
++        f.write("--LINE_INNER_WEIGHT=0.5\n")
++        f.write("--AVOID_AMPLITUDE=0.8\n")
++        f.write("--SEARCH_STEER_DEG=15\n")
++        f.write("--MOTOR_MPS_PER_PERCENT=0.00717\n")
++        f.write("--MOTOR_DEADBAND_PERCENT=10.5\n")
++        f.write("--MAX_MOTOR_PERCENT=40\n")
++    print("Fast preset parameters written to parameters.txt")
++
++def execute():
++    print("Launching Godot executable with parameters")
++    command = ["./Test_S5e_Projet", "--headless"]
++    with open("parameters.txt", "r", encoding="utf-8") as f:
++        for line in f:
++            command.append(line.strip())
++    print(command)
++    subprocess.run(command)
++
++if __name__ == "__main__":
++    preset = ["normal", "safe", "fast"]
++    options = ["-e", "-h"]
++
++    if (len(sys.argv) < 2):
++        print("No preset provided. Please choose from: ", end=" ")
++        for i in preset: print(i, end=" ")
++        print()
++        sys.exit(1)
++
++    match sys.argv[1]:
++        case "normal":
++            preset_normal()
++        case "safe":
++            preset_safe()
++        case "fast":
++            preset_fast()
++        case "-h" | "--help":
++            print("Usage : python update_params.py <preset> <option>")
++            print("Available presets: ", end =" ")
++            for i in preset: print(i, end=" ")
++            print()
++            print("Available options: ", end =" ")
++            for i in options: print(i, end=" ")
++            print()
++            sys.exit(0)
++        case "-e":
++            execute()
++        case _:
++            print("Invalid preset. Please choose from: ", end=" ")
++            for i in preset: print(i, end=" ")
++            print()
++            sys.exit(1)
++    
++    if (len(sys.argv) > 2 and sys.argv[2] == "-e"):
++        execute()
++
+     sys.exit(0)
+\ No newline at end of file

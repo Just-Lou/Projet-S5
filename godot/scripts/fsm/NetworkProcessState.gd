@@ -21,12 +21,11 @@ func on_process(delta: float) -> void:
 		# Received packets and process them
 		while get_parent().socket.get_available_packet_count():
 			get_parent().data_received = JSON.parse_string(get_parent().socket.get_packet().get_string_from_utf8())
-			print(get_parent().data_received)
 			if get_parent().data_received == null:
 				print("Error while parsing received string")
 
-		# Send current data to send JSON packet every 50ms ish
-		if test > 0.05:
+		# Send current data to send JSON packet every 20ms ish
+		if test > 0.02:
 			var json_data = JSON.stringify(get_parent().data_to_send).to_utf8_buffer()
 			#print(json_data)
 			get_parent().socket.send(json_data)

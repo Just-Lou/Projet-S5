@@ -1,0 +1,35 @@
+diff --git a/godot/export_presets.cfg b/godot/export_presets.cfg
+index 6d9e01c..c9fb2de 100644
+--- a/godot/export_presets.cfg
++++ b/godot/export_presets.cfg
+@@ -36,7 +36,7 @@ texture_format/etc2_astc=false
+ shader_baker/enabled=false
+ binary_format/architecture="arm64"
+ ssh_remote_deploy/enabled=false
+-ssh_remote_deploy/host="pi@172.16.13.212"
++ssh_remote_deploy/host="user@host_ip"
+ ssh_remote_deploy/port="22"
+ ssh_remote_deploy/extra_args_ssh=""
+ ssh_remote_deploy/extra_args_scp=""
+diff --git a/godot/scripts/car_dc.gd b/godot/scripts/car_dc.gd
+index 570f670..bdb806f 100644
+--- a/godot/scripts/car_dc.gd
++++ b/godot/scripts/car_dc.gd
+@@ -138,12 +138,13 @@ func line_detected() -> bool:
+ func line_follower_centered() -> bool:
+ 	return fsm.data_received["line_follower"][2]
+ 
+-## Indique si tous les capteurs de ligne voient la ligne.
++## Indique si au moins 4 des 5 capteurs de ligne voient la ligne.
+ func all_lines_detected() -> bool:
++	var count := 0
+ 	for sensor_value in fsm.data_received["line_follower"]:
+-		if sensor_value == 0:
+-			return false
+-	return true
++		if sensor_value != 0:
++			count += 1
++	return count >= 3
+ 
+ ## Retourne la distance ultrason filtrée sur les FILTER_WINDOW dernières mesures valides, -1.0 si aucune.
+ func get_ultrasonic_distance() -> float:
