@@ -51,6 +51,8 @@ var LINE_FOLLOWER_KI := 0.08
 var LINE_FOLLOWER_KD := 0.003
 var LINE_FOLLOWER_OUTER_WEIGHT := 1.5
 var LINE_FOLLOWER_INNER_WEIGHT := 0.5
+var LINE_ANALOG := false
+var REJOIN_MAX_STEER_DEG := 52.0
 
 var MAX_BUMP_SLOPE := 0.7986
 var MAX_DBUMP := 0.7983516030491412
@@ -153,6 +155,9 @@ func max_turn_speed() -> float:
 
 func steer(angle: float, delta: float = 0.0, rate_deg: float = -1.0) -> void:
 	var max_angle := deg_to_rad(MAX_STEER_DEG)
+	if current_state == STATE_NORMAL and rejoin_timer > 0.0:
+		# Reprise de la ligne après contournement : braquage limité pour ne pas secouer la bille.
+		max_angle = minf(max_angle, deg_to_rad(REJOIN_MAX_STEER_DEG))
 	requested_steering = clampf(angle, -max_angle, max_angle)
 	if absf(current_speed) > 0.001:
 		max_angle = minf(max_angle, atan(MAX_ACCELERATION * WHEELBASE / (current_speed * current_speed)))
@@ -263,7 +268,8 @@ func curve_steer_s(x: float, delta: float, invert: bool, height: float) -> void:
 	var angle := height * dbump(x) / MAX_DBUMP * MAX_STEER_RAD
 	if invert:
 		angle = -angle
-	steer(clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD), delta)
+	# Même vitesse de volant que le suivi de ligne : S moins sec pour la bille (S_LENGTH allongé en conséquence).
+	steer(clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD), delta, LINE_STEER_RATE)
 
 ## Retourne la longueur nominale en m d'un S (calibrée sur le robot).
 func s_length() -> float:
@@ -399,7 +405,7 @@ func open_log() -> void:
 	var path := OS.get_executable_path().get_base_dir().path_join("run_%s.csv" % stamp)
 	log_file = FileAccess.open(path, FileAccess.WRITE)
 	if log_file:
-		log_file.store_line("t,state,raw_dist,filt_dist,speed,target_speed,motor_pct,steer_deg,curve_timer,rejoin_timer,s0,s1,s2,s3,s4,est_dist,rtt_ms,proc_ms,speed_ratio,PARAMS:STOP=%s;LAT=%s;REVLAT=%s;WIN=%s;MAXPCT=%s;OFFSET=%s;BRAKE=%s;BRAKEMAX=%s;HOLD=%s;REV=%s;FWD=%s/%s;REVCAL=%s/%s" % [STOP_DISTANCE, SENSOR_LATENCY, REVERSE_LATENCY, FILTER_WINDOW, MAX_MOTOR_PERCENT, ULTRASONIC_OFFSET, BRAKE_DECEL, BRAKE_MAX_DECEL, STOP_HOLD_TIME, REVERSE_DISTANCE, FWD_MPS_PER_PERCENT, FWD_DEADBAND_PERCENT, REV_MPS_PER_PERCENT, REV_DEADBAND_PERCENT])
+		log_file.store_line("t,state,raw_dist,filt_dist,speed,target_speed,motor_pct,steer_deg,curve_timer,rejoin_timer,s0,s1,s2,s3,s4,est_dist,rtt_ms,proc_ms,speed_ratio,line_pos,PARAMS:STOP=%s;LAT=%s;REVLAT=%s;WIN=%s;MAXPCT=%s;OFFSET=%s;BRAKE=%s;BRAKEMAX=%s;HOLD=%s;REV=%s;FWD=%s/%s;REVCAL=%s/%s" % [STOP_DISTANCE, SENSOR_LATENCY, REVERSE_LATENCY, FILTER_WINDOW, MAX_MOTOR_PERCENT, ULTRASONIC_OFFSET, BRAKE_DECEL, BRAKE_MAX_DECEL, STOP_HOLD_TIME, REVERSE_DISTANCE, FWD_MPS_PER_PERCENT, FWD_DEADBAND_PERCENT, REV_MPS_PER_PERCENT, REV_DEADBAND_PERCENT])
 
 ## Retourne l'âge en ms de la commande à laquelle correspond la dernière réponse du pont, -1 si inconnue.
 func command_age_ms() -> float:
@@ -413,7 +419,7 @@ func write_log(delta: float, target_speed: float, filtered: float, estimated: fl
 	log_time += delta
 	if log_file == null:
 		return
-	log_file.store_line("%.3f,%d,%.3f,%.3f,%.4f,%.4f,%d,%.1f,%.2f,%.2f,%d,%d,%d,%d,%d,%.3f,%.0f,%.1f,%.3f" % [log_time, current_state, float(fsm.data_received["ultrasonic_distance"]), filtered, current_speed, target_speed, speed_to_motor_percent(current_speed), rad_to_deg(steering_angle), curve_timer, rejoin_timer, sensors[0], sensors[1], sensors[2], sensors[3], sensors[4], estimated, command_age_ms(), float(fsm.data_received.get("proc_ms", -1.0)), speed_ratio])
+	log_file.store_line("%.3f,%d,%.3f,%.3f,%.4f,%.4f,%d,%.1f,%.2f,%.2f,%d,%d,%d,%d,%d,%.3f,%.0f,%.1f,%.3f,%.2f" % [log_time, current_state, float(fsm.data_received["ultrasonic_distance"]), filtered, current_speed, target_speed, speed_to_motor_percent(current_speed), rad_to_deg(steering_angle), curve_timer, rejoin_timer, sensors[0], sensors[1], sensors[2], sensors[3], sensors[4], estimated, command_age_ms(), float(fsm.data_received.get("proc_ms", -1.0)), speed_ratio, -9.0 if is_inf($LineFollower.last_line_position) else $LineFollower.last_line_position])
 	log_frame += 1
 	if log_frame % 30 == 0:
 		log_file.flush()
@@ -483,6 +489,8 @@ func _ready() -> void:
 	LINE_FOLLOWER_KD = float(arguments.get("LINE_FOLLOWER_KD", "0.002"))
 	LINE_FOLLOWER_OUTER_WEIGHT = float(arguments.get("LINE_FOLLOWER_OUTER_WEIGHT", "2.5"))
 	LINE_FOLLOWER_INNER_WEIGHT = float(arguments.get("LINE_FOLLOWER_INNER_WEIGHT", "0.5"))
+	LINE_ANALOG = arguments.get("LINE_ANALOG", "false") == "true"
+	REJOIN_MAX_STEER_DEG = float(arguments.get("REJOIN_MAX_STEER_DEG", "52"))
 
 	AUTO_BUMP_SCALING = arguments["AUTO_BUMP_SCALING"] == "true"
 	if AUTO_BUMP_SCALING:
