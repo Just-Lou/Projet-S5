@@ -1,14 +1,14 @@
 # Commandes de lancement — compétition (9-10 décembre 2026)
 
 Version : tag `pret-competition-2026-12-08-2244` (numérique, S doux, REJOIN 0.65, virages 0.6)
-IP du Pi : **192.168.137.146** (à vérifier, elle peut changer)
+IP du Pi : **192.168.137.213** (à vérifier, elle peut changer)
 
 ## 0. Vérifier l'IP du Pi (si la connexion échoue)
 Sur le Pi (écran ou clavier) :
 ```bash
 hostname -I
 ```
-Remplacer `192.168.137.146` partout ci-dessous par la nouvelle adresse.
+Remplacer `192.168.137.213` partout ci-dessous par la nouvelle adresse.
 
 ## 1. PC — Godot : exporter
 Projet → Exporter → « Linux » → « Exporter le projet… »
@@ -17,13 +17,13 @@ Projet → Exporter → « Linux » → « Exporter le projet… »
 ```bash
 cd ~/Desktop/Git/udes
 unzip -p Test_S5e_Projet.zip | grep -a -c "S moins sec"
-scp Test_S5e_Projet.zip Projet-S5/hardware/config_params.py Projet-S5/hardware/bridge.py pi@192.168.137.146:~/Downloads/Projet-S5/hardware/
+scp Test_S5e_Projet.zip Projet-S5/hardware/config_params.py Projet-S5/hardware/bridge.py pi@192.168.137.213:~/Downloads/Projet-S5/hardware/
 ```
 Le `grep` doit afficher **1**.
 
 ## 3. Pi — terminal 1 : le pont
 ```bash
-ssh pi@192.168.137.146
+ssh pi@192.168.137.213
 pkill -9 -f Test_S5e_Projet; pkill -9 -f bridge.py
 cd ~/Downloads/Projet-S5/hardware
 rm -f run_*.csv
@@ -33,7 +33,7 @@ python bridge.py
 
 ## 4. Pi — terminal 2 : paramètres et lancement
 ```bash
-ssh pi@192.168.137.146
+ssh pi@192.168.137.213
 cd ~/Downloads/Projet-S5/hardware
 python config_params.py fast
 grep -E "LINE_ANALOG|CURVE_SPEED_FACTOR|REJOIN_SPEED|S_LENGTH|LINE_STEER_RATE|CURVE_SLOW_TIME|STOP_HOLD_TIME|ACCEL_FACTOR" parameters.txt
@@ -62,7 +62,7 @@ Revenir au réglage de base : `python config_params.py fast`
 ## 6. PC — récupérer les logs
 ```bash
 cd ~/Desktop/Git/udes/Projet-S5
-scp "pi@192.168.137.146:~/Downloads/Projet-S5/hardware/run_*.csv" logs/
+scp "pi@192.168.137.213:~/Downloads/Projet-S5/hardware/run_*.csv" logs/
 ```
 
 ## En cas de problème
