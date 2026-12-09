@@ -637,7 +637,7 @@ func _physics_process(delta: float) -> void:
 
 		STATE_PASS:
 			target_speed = maxf(SPEED_MPS, 0.0)
-			steer(0.0, delta)
+			steer(0.0, delta, LINE_STEER_RATE)
 			if PRESET == "fast" or PRESET == "slow":
 				pass_odo += absf(real_speed(current_speed)) * delta
 			else:
