@@ -20,7 +20,7 @@ var MAX_SPEED := sqrt(2.0 * STOP_DISTANCE * MAX_ACCELERATION)
 const MOTOR_MPS_PER_PERCENT := 0.00717
 const MOTOR_DEADBAND_PERCENT := 10.5
 const FWD_MPS_PER_PERCENT := 0.0076
-const FWD_DEADBAND_PERCENT := 13.6
+const FWD_DEADBAND_PERCENT := 12.9
 const REV_MPS_PER_PERCENT := 0.0068
 const REV_DEADBAND_PERCENT := 12.9
 
@@ -31,36 +31,36 @@ var FILTER_TYPE := "median"
 var FILTER_WINDOW := 5
 var STOP_HOLD_TIME := 0.5
 
-const SENSOR_LATENCY := 0.25
-const REVERSE_LATENCY := 0.25
+const SENSOR_LATENCY := 0.30
+const REVERSE_LATENCY := 0.20
 const OBSTACLE_HALF_WIDTH := 0.04
 const CAR_HALF_WIDTH := 0.0725
-const CAR_LENGTH := 0.25
+const CAR_LENGTH := 0.29
 const DETECTION_MARGIN := 0.03
 const BRAKE_MAX_DECEL := 0.29
 const BRAKE_DECEL := 0.20
 const MAX_REVERSE_TRAVEL := 0.25
-const ULTRASONIC_OFFSET := 0.0
+const ULTRASONIC_OFFSET := 0.02
 
 # ============ Curve Parameters ============
-var AVOID_MARGIN := 0.03
-var REJOIN_SPEED_FACTOR := 0.6
+var AVOID_MARGIN := 0.05
+var REJOIN_SPEED_FACTOR := 0.65
 var REJOIN_TIME := 2.0
 var CURVE_SPEED_FACTOR := 1.0
 var CURVE_SLOW_TIME := 1.0
 var S_RETURN_LEAD := 0.25
 
 const BUMP_START := 1.0
-const BUMP_SCALING := 1.0
+const BUMP_SCALING := 2.0
 const MAX_BUMP_SLOPE := 0.7986
 const MAX_DBUMP := 0.7983516030491412
-const AVOID_GAIN := 3.4
+const AVOID_GAIN := 2.0
 const AVOID_LENGTH_RATIO := 2.1
 const AVOID_MAX_STEER_DEG := 40.0
 const AVOID_MAX_STEER_RAD := deg_to_rad(AVOID_MAX_STEER_DEG)
 const AVOID_AMPLITUDE := 0.8
-const S_LENGTH := 0.68
-const S_ADVANCE_RATIO := 0.61
+const S_LENGTH := 0.50
+const S_ADVANCE_RATIO := 0.885
 
 # ============ States ============
 const STATE_NORMAL := 0
@@ -75,7 +75,7 @@ const STATE_GET_BACK_S := 8
 var current_state := STATE_START
 
 # ============ Others ============
-var END_DECEL_FACTOR := 1.0
+var END_DECEL_FACTOR := 0.5
 var SEARCH_STEER_DEG := 15.0
 var LINE_FOLLOWER_KP := 0.25
 var LINE_FOLLOWER_KI := 0.08
@@ -447,7 +447,7 @@ func _physics_process(delta: float) -> void:
 
 		STATE_END:
 			target_speed = 0.0
-			steer(0.0, delta)
+			steer(0.0, delta, LINE_STEER_RATE)
 
 		STATE_NORMAL:
 			if line_detected():
@@ -484,7 +484,7 @@ func _physics_process(delta: float) -> void:
 			if line_detected():
 				$LineFollower.update_line_following(sensors, delta, -1.0)
 			else:
-				steer(0.0, delta)
+				steer(0.0, delta, LINE_STEER_RATE)
 			reverse_odo += absf(real_speed(current_speed)) * delta
 			var brake_dist := real_brake_travel(current_speed, MAX_ACCELERATION)
 			var reverse_done: bool
@@ -507,7 +507,7 @@ func _physics_process(delta: float) -> void:
 
 		STATE_PASS:
 			target_speed = maxf(SPEED_MPS, 0.0)
-			steer(0.0, delta)
+			steer(0.0, delta, LINE_STEER_RATE)
 			if PRESET == "fast" or PRESET == "slow":
 				pass_odo += absf(real_speed(current_speed)) * delta
 			else:
@@ -519,7 +519,7 @@ func _physics_process(delta: float) -> void:
 		STATE_AVOID_S:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			if current_speed < 0.95 * REJOIN_SPEED_FACTOR * MAX_SPEED:
-				steer(0.0, delta)
+				steer(0.0, delta, LINE_STEER_RATE)
 			else:
 				distance_curve += absf(real_speed(current_speed)) * delta * 2.0 * BUMP_START / s_length()
 				curve_steer_s(distance_curve, delta, false, BUMP_SCALING)
@@ -534,7 +534,7 @@ func _physics_process(delta: float) -> void:
 			curve_steer_s(distance_curve, delta, true, BUMP_SCALING)
 			if line_detected():
 				current_state = STATE_NORMAL
-				steer(0, delta)
+				steer(0, delta, LINE_STEER_RATE)
 				distance_curve = -BUMP_START
 			elif distance_curve >= BUMP_START:
 				current_state = STATE_SEARCH_LINE
@@ -542,7 +542,7 @@ func _physics_process(delta: float) -> void:
 
 		STATE_SEARCH_LINE:
 			target_speed = maxf(SPEED_MPS, 0.0)
-			steer(-deg_to_rad(SEARCH_STEER_DEG), delta)
+			steer(-deg_to_rad(SEARCH_STEER_DEG), delta, LINE_STEER_RATE)
 			if line_detected():
 				current_state = STATE_NORMAL
 
