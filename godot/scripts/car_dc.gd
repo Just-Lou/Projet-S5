@@ -67,6 +67,7 @@ var cal_values := PackedFloat64Array()
 const RAW_DELAY := 0.22
 var ratio_candidate := -1.0
 var S_RETURN_LEAD := 0.25
+var AVOID_LEFT := false
 var run_start := -1.0
 const DETECTION_MARGIN := 0.03
 
@@ -480,6 +481,7 @@ func _ready() -> void:
 	S_LENGTH = float(arguments.get("S_LENGTH", "0.68"))
 	S_ADVANCE_RATIO = float(arguments.get("S_ADVANCE_RATIO", "0.61"))
 	S_RETURN_LEAD = float(arguments.get("S_RETURN_LEAD", "0.25"))
+	AVOID_LEFT = arguments.get("AVOID_LEFT", "false") == "true"
 	FWD_MPS_PER_PERCENT = float(arguments.get("FWD_MPS_PER_PERCENT", "0.0076"))
 	FWD_DEADBAND_PERCENT = float(arguments.get("FWD_DEADBAND_PERCENT", "13.6"))
 	REV_MPS_PER_PERCENT = float(arguments.get("REV_MPS_PER_PERCENT", "0.0068"))
@@ -655,7 +657,7 @@ func _physics_process(delta: float) -> void:
 				steer(0.0, delta)
 			else:
 				distance_curve += absf(real_speed(current_speed)) * delta * 2.0 * BUMP_START / s_length()
-				curve_steer_s(distance_curve, delta, false, BUMP_SCALING)
+				curve_steer_s(distance_curve, delta, AVOID_LEFT, BUMP_SCALING)
 			if distance_curve >= BUMP_START:
 				pass_odo = 0.0
 				rejoin_timer = REJOIN_TIME
@@ -664,10 +666,10 @@ func _physics_process(delta: float) -> void:
 		STATE_GET_BACK_S:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			distance_curve += absf(real_speed(current_speed)) * delta * 2.0 * BUMP_START / s_length()
-			curve_steer_s(distance_curve, delta, true, BUMP_SCALING)
-			# Passe la main quand la ligne atteint le centre de la barre (le robot revient par la droite),
+			curve_steer_s(distance_curve, delta, not AVOID_LEFT, BUMP_SCALING)
+			# Passe la main quand la ligne atteint le centre de la barre (côté opposé au contournement),
 			# quand elle disparaît après avoir été vue (entre deux capteurs : recherche douce), ou à la fin du S.
-			var line_centered: bool = sensors[2] != 0 or sensors[3] != 0 or sensors[4] != 0
+			var line_centered: bool = sensors[2] != 0 or (sensors[1] != 0 or sensors[0] != 0 if AVOID_LEFT else sensors[3] != 0 or sensors[4] != 0)
 			var line_passed := return_line_seen and not line_detected()
 			if line_detected():
 				return_line_seen = true
@@ -695,7 +697,8 @@ func _physics_process(delta: float) -> void:
 
 		STATE_SEARCH_LINE:
 			target_speed = maxf(SPEED_MPS, 0.0)
-			steer(-deg_to_rad(SEARCH_STEER_DEG), delta)
+			# Cherche la ligne du côté opposé au contournement.
+			steer(deg_to_rad(SEARCH_STEER_DEG) if AVOID_LEFT else -deg_to_rad(SEARCH_STEER_DEG), delta)
 			if line_detected():
 				current_state = STATE_NORMAL
 				$LineFollower.reset_state()

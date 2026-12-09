@@ -1,6 +1,6 @@
 # Commandes rapides — Projet S5 robot
 
-Pi : `pi@192.168.137.213` — dossier du projet sur le Pi : `~/Downloads/Projet-S5/hardware`
+Pi : `pi@192.168.137.146` — dossier du projet sur le Pi : `~/Downloads/Projet-S5/hardware`
 (Ne PAS utiliser `~/hardware`.)
 
 ## 1. PC — Godot
@@ -10,8 +10,8 @@ Fermer/rouvrir le projet, puis Projet → Exporter → « Linux » → « Export
 ## 2. PC — Git Bash : envoyer
 ```bash
 cd ~/Desktop/Git/udes
-scp Test_S5e_Projet.zip pi@192.168.137.213:~/Downloads/Projet-S5/hardware/
-scp Projet-S5/hardware/config_params.py pi@192.168.137.213:~/Downloads/Projet-S5/hardware/
+scp Test_S5e_Projet.zip pi@192.168.137.146:~/Downloads/Projet-S5/hardware/
+scp Projet-S5/hardware/config_params.py pi@192.168.137.146:~/Downloads/Projet-S5/hardware/
 ```
 
 ## 3. Pi : décompresser
