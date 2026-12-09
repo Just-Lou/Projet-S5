@@ -1,6 +1,6 @@
 # Commandes de lancement — compétition (9-10 décembre 2026)
 
-Version : tag `pret-competition-2026-12-08-2219` (numérique, S doux, REJOIN 0.65, virages 0.6)
+Version : tag `pret-competition-2026-12-08-2244` (numérique, S doux, REJOIN 0.65, virages 0.6)
 IP du Pi : **192.168.137.213** (à vérifier, elle peut changer)
 
 ## 0. Vérifier l'IP du Pi (si la connexion échoue)
