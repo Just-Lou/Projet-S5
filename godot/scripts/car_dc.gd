@@ -110,6 +110,11 @@ var pass_odo := 0.0
 var pass_length := 0.0
 var rejoin_timer := 0.0
 var curve_timer := 0.0
+const MIN_LONG_ACCEL := 0.1
+const SPEEDUP_JERK := 1.0
+const SPEEDUP_GAIN := 5.0
+var speedup_accel := 0.0
+var return_line_seen := false
 var log_file: FileAccess
 var log_time := 0.0
 var log_frame := 0
@@ -138,6 +143,9 @@ func max_turn_speed() -> float:
 
 func steer(angle: float, delta: float = 0.0, rate_deg: float = -1.0) -> void:
 	var max_angle := deg_to_rad(MAX_STEER_DEG)
+	if current_state == STATE_NORMAL and rejoin_timer > 0.0:
+		# Reprise de la ligne après contournement : braquage limité pour ne pas secouer la bille.
+		max_angle = minf(max_angle, deg_to_rad(REJOIN_MAX_STEER_DEG))
 	requested_steering = clampf(angle, -max_angle, max_angle)
 	if absf(current_speed) > 0.001:
 		max_angle = minf(max_angle, atan(MAX_ACCELERATION * WHEELBASE / (current_speed * current_speed)))
@@ -227,7 +235,8 @@ func curve_steer_s(x: float, delta: float, invert: bool, height: float) -> void:
 	var angle := height * dbump(x) / MAX_DBUMP * MAX_STEER_RAD
 	if invert:
 		angle = -angle
-	steer(clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD), delta)
+	# Même vitesse de volant que le suivi de ligne : S moins sec pour la bille (S_LENGTH allongé en conséquence).
+	steer(clampf(angle, -MAX_STEER_RAD, MAX_STEER_RAD), delta, LINE_STEER_RATE)
 
 ## Retourne la longueur nominale en m d'un S (calibrée sur le robot).
 func s_length() -> float:
@@ -360,7 +369,7 @@ func open_log() -> void:
 	var path := OS.get_executable_path().get_base_dir().path_join("run_%s.csv" % stamp)
 	log_file = FileAccess.open(path, FileAccess.WRITE)
 	if log_file:
-		log_file.store_line("t,state,raw_dist,filt_dist,speed,target_speed,motor_pct,steer_deg,curve_timer,rejoin_timer,s0,s1,s2,s3,s4,est_dist,rtt_ms,proc_ms,speed_ratio,PARAMS:STOP=%s;LAT=%s;REVLAT=%s;WIN=%s;MAXPCT=%s;OFFSET=%s;BRAKE=%s;BRAKEMAX=%s;HOLD=%s;REV=%s;FWD=%s/%s;REVCAL=%s/%s" % [STOP_DISTANCE, SENSOR_LATENCY, REVERSE_LATENCY, FILTER_WINDOW, MAX_MOTOR_PERCENT, ULTRASONIC_OFFSET, BRAKE_DECEL, BRAKE_MAX_DECEL, STOP_HOLD_TIME, REVERSE_DISTANCE, FWD_MPS_PER_PERCENT, FWD_DEADBAND_PERCENT, REV_MPS_PER_PERCENT, REV_DEADBAND_PERCENT])
+		log_file.store_line("t,state,raw_dist,filt_dist,speed,target_speed,motor_pct,steer_deg,curve_timer,rejoin_timer,s0,s1,s2,s3,s4,est_dist,rtt_ms,proc_ms,speed_ratio,line_pos,PARAMS:STOP=%s;LAT=%s;REVLAT=%s;WIN=%s;MAXPCT=%s;OFFSET=%s;BRAKE=%s;BRAKEMAX=%s;HOLD=%s;REV=%s;FWD=%s/%s;REVCAL=%s/%s" % [STOP_DISTANCE, SENSOR_LATENCY, REVERSE_LATENCY, FILTER_WINDOW, MAX_MOTOR_PERCENT, ULTRASONIC_OFFSET, BRAKE_DECEL, BRAKE_MAX_DECEL, STOP_HOLD_TIME, REVERSE_DISTANCE, FWD_MPS_PER_PERCENT, FWD_DEADBAND_PERCENT, REV_MPS_PER_PERCENT, REV_DEADBAND_PERCENT])
 
 ## Retourne l'âge en ms de la commande à laquelle correspond la dernière réponse du pont, -1 si inconnue.
 func command_age_ms() -> float:
@@ -374,7 +383,7 @@ func write_log(delta: float, target_speed: float, filtered: float, estimated: fl
 	log_time += delta
 	if log_file == null:
 		return
-	log_file.store_line("%.3f,%d,%.3f,%.3f,%.4f,%.4f,%d,%.1f,%.2f,%.2f,%d,%d,%d,%d,%d,%.3f,%.0f,%.1f,%.3f" % [log_time, current_state, float(fsm.data_received["ultrasonic_distance"]), filtered, current_speed, target_speed, speed_to_motor_percent(current_speed), rad_to_deg(steering_angle), curve_timer, rejoin_timer, sensors[0], sensors[1], sensors[2], sensors[3], sensors[4], estimated, command_age_ms(), float(fsm.data_received.get("proc_ms", -1.0)), speed_ratio])
+	log_file.store_line("%.3f,%d,%.3f,%.3f,%.4f,%.4f,%d,%.1f,%.2f,%.2f,%d,%d,%d,%d,%d,%.3f,%.0f,%.1f,%.3f,%.2f" % [log_time, current_state, float(fsm.data_received["ultrasonic_distance"]), filtered, current_speed, target_speed, speed_to_motor_percent(current_speed), rad_to_deg(steering_angle), curve_timer, rejoin_timer, sensors[0], sensors[1], sensors[2], sensors[3], sensors[4], estimated, command_age_ms(), float(fsm.data_received.get("proc_ms", -1.0)), speed_ratio, -9.0 if is_inf($LineFollower.last_line_position) else $LineFollower.last_line_position])
 	log_frame += 1
 	if log_frame % 30 == 0:
 		log_file.flush()
@@ -450,8 +459,7 @@ func _physics_process(delta: float) -> void:
 			steer(0.0, delta)
 
 		STATE_NORMAL:
-			if line_detected():
-				$LineFollower.update_line_following(sensors, delta)
+			$LineFollower.update_line_following(sensors, delta)
 			if left_start_line and (sensors[0] != 0 or sensors[4] != 0):
 				curve_timer = CURVE_SLOW_TIME
 			if target_speed > 0.0 and estimated_distance >= 0.0:
@@ -463,8 +471,7 @@ func _physics_process(delta: float) -> void:
 						speed_ratio = ratio_candidate
 
 		STATE_WALL_DETECTED:
-			if line_detected():
-				$LineFollower.update_line_following(sensors, delta)
+			$LineFollower.update_line_following(sensors, delta)
 			if ultrasonic_distance < 0.0 and not wall_braking:
 				current_state = STATE_NORMAL
 			else:
@@ -532,19 +539,24 @@ func _physics_process(delta: float) -> void:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			distance_curve += absf(real_speed(current_speed)) * delta * 2.0 * BUMP_START / s_length()
 			curve_steer_s(distance_curve, delta, true, BUMP_SCALING)
+			# Passe la main quand la ligne atteint le centre de la barre (le robot revient par la droite),
+			# quand elle disparaît après avoir été vue (entre deux capteurs : recherche douce), ou à la fin du S.
+			var line_centered: bool = sensors[2] != 0 or sensors[3] != 0 or sensors[4] != 0
+			var line_passed := return_line_seen and not line_detected()
 			if line_detected():
-				current_state = STATE_NORMAL
-				steer(0, delta)
+				return_line_seen = true
+			if line_centered or line_passed or distance_curve >= BUMP_START:
+				current_state = STATE_NORMAL if line_detected() else STATE_SEARCH_LINE
+				$LineFollower.reset_state()
 				distance_curve = -BUMP_START
-			elif distance_curve >= BUMP_START:
-				current_state = STATE_SEARCH_LINE
-				distance_curve = -BUMP_START
+				return_line_seen = false
 
 		STATE_SEARCH_LINE:
 			target_speed = maxf(SPEED_MPS, 0.0)
 			steer(-deg_to_rad(SEARCH_STEER_DEG), delta)
 			if line_detected():
 				current_state = STATE_NORMAL
+				$LineFollower.reset_state()
 
 	if curve_timer > 0.0:
 		target_speed = clampf(target_speed, -CURVE_SPEED_FACTOR * MAX_SPEED, CURVE_SPEED_FACTOR * MAX_SPEED)
@@ -555,12 +567,21 @@ func _physics_process(delta: float) -> void:
 			rejoin_timer -= delta
 	target_speed = clampf(target_speed, -MAX_SPEED, MAX_SPEED)
 	target_speed = clampf(target_speed, -max_turn_speed(), max_turn_speed())
-	var accel_limit := MAX_ACCELERATION
+	# Budget d'accélération partagé (bille) : en virage, l'accélération latérale réduit celle disponible pour freiner/accélérer.
+	var lateral_accel := current_speed * current_speed * absf(tan(steering_angle)) / WHEELBASE
+	var accel_limit := maxf(sqrt(maxf(MAX_ACCELERATION * MAX_ACCELERATION - lateral_accel * lateral_accel, 0.0)), MIN_LONG_ACCEL)
 	if current_state == STATE_END:
 		accel_limit *= END_DECEL_FACTOR
 	elif current_state == STATE_WALL_DETECTED and target_speed < current_speed:
 		accel_limit = maxf(accel_limit, BRAKE_MAX_DECEL)
-	current_speed = move_toward(current_speed, target_speed, accel_limit * delta)
+	if current_state == STATE_NORMAL and target_speed > current_speed and current_speed >= 0.0:
+		# Accélération progressive (bille) : la poussée monte de SPEEDUP_JERK m/s³ au lieu d'arriver d'un coup ; le freinage reste immédiat.
+		var wanted_accel := minf(SPEEDUP_GAIN * (target_speed - current_speed), accel_limit)
+		speedup_accel = minf(speedup_accel + SPEEDUP_JERK * delta, wanted_accel)
+		current_speed = minf(current_speed + speedup_accel * delta, target_speed)
+	else:
+		speedup_accel = 0.0
+		current_speed = move_toward(current_speed, target_speed, accel_limit * delta)
 
 	for wheel in _wheels:
 		wheel.set_angular_speed(current_speed / wheel.radius)
