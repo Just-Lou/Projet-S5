@@ -25,6 +25,7 @@ STEERING_ANGLE_OFFSET = 8
 
 SENSOR_REFERENCES = 67
 REFERENCES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "line_references.json")
+LEVELS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "line_levels.json")
 
 logger = logging.getLogger("picar_wheel_bridge")
 
@@ -47,6 +48,30 @@ def load_references():
 
 
 line_follower.references = load_references()
+
+
+def load_levels():
+    """Retourne les niveaux analogiques (sol, bande) de chaque capteur mesurés par calibrate_levels.py, sinon (None, None)."""
+    if os.path.exists(LEVELS_FILE):
+        with open(LEVELS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        return data["floor"], data["line"]
+    return None, None
+
+
+floor_levels, line_levels = load_levels()
+print("Niveaux analogiques :", "sol", floor_levels, "bande", line_levels)
+
+
+def line_darkness():
+    """Retourne pour chaque capteur sa noirceur entre 0 (sol) et 1 (bande), ou None sans calibration."""
+    if floor_levels is None:
+        return None
+    darkness = []
+    for value, floor_value, line_value in zip(line_follower.read_analog(), floor_levels, line_levels):
+        span = floor_value - line_value
+        darkness.append(round(min(1.0, max(0.0, (floor_value - value) / span)), 3) if span != 0 else 0.0)
+    return darkness
 
 
 def apply_wheel_speed(wheel_speed):
@@ -81,14 +106,17 @@ async def handler(ws):
         apply_wheel_speed(data.get("wheel_speed", 0))
         apply_steering(data.get("steering_deg", 0))
         line_values = [1 if value == 1 else 0 for value in line_follower.read_digital()]
-
-        await ws.send(json.dumps({
+        reply = {
             "line_follower": line_values,
             "ultrasonic_distance": latest_ultrasonic_distance/100,
             "us_seq": ultrasonic_seq,
             "echo": data.get("t", -1),
-            "proc_ms": (time.perf_counter() - start) * 1000.0,
-        }))
+        }
+        darkness = line_darkness()
+        if darkness is not None:
+            reply["line_darkness"] = darkness
+        reply["proc_ms"] = (time.perf_counter() - start) * 1000.0
+        await ws.send(json.dumps(reply))
 
 
 async def main():

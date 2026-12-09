@@ -89,8 +89,8 @@ def preset_fast():
         f.write("--LINE_FOLLOWER_KP=0.25\n")
         f.write("--LINE_FOLLOWER_KI=0.1\n")
         f.write("--LINE_FOLLOWER_KD=0.002\n")
-        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
-        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=1.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.3\n")
     print("Fast preset parameters written to parameters.txt")
 
 def preset_slow():
@@ -119,8 +119,8 @@ def preset_slow():
         f.write("--LINE_FOLLOWER_KP=0.25\n")
         f.write("--LINE_FOLLOWER_KI=0.1\n")
         f.write("--LINE_FOLLOWER_KD=0.002\n")
-        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=2.5\n")
-        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.5\n")
+        f.write("--LINE_FOLLOWER_OUTER_WEIGHT=1.5\n")
+        f.write("--LINE_FOLLOWER_INNER_WEIGHT=0.3\n")
     print("Slow preset parameters written to parameters.txt")
 
 def execute():
